@@ -1,0 +1,230 @@
+[
+  {
+    "name": "د. أحمد محمد علي",
+    "nameEn": "Dr. Ahmed Mohamed Ali",
+    "specialty": "طب عام",
+    "location": "القاهرة - مدينة نصر",
+    "locationEn": "Cairo - Nasr City",
+    "yearsExperience": 15,
+    "rating": 4.8,
+    "price": 200,
+    "availableSlots": [
+      "09:00",
+      "10:30",
+      "02:00",
+      "03:30",
+      "05:00"
+    ],
+    "phone": "+20 123 456 7890",
+    "email": "ahmed.ali@example.com"
+  },
+  {
+    "name": "د. فاطمة حسن",
+    "nameEn": "Dr. Fatma Hassan",
+    "specialty": "أطفال",
+    "location": "الجيزة - المهندسين",
+    "locationEn": "Giza - Mohandessin",
+    "yearsExperience": 12,
+    "rating": 4.9,
+    "price": 250,
+    "availableSlots": [
+      "09:30",
+      "11:00",
+      "01:00",
+      "02:30",
+      "04:00"
+    ],
+    "phone": "+20 123 456 7891",
+    "email": "fatma.hassan@example.com"
+  },
+  {
+    "name": "د. محمود السيد",
+    "nameEn": "Dr. Mahmoud Elsayed",
+    "specialty": "أسنان",
+    "location": "الإسكندرية - سيدي جابر",
+    "locationEn": "Alexandria - Sidi Gaber",
+    "yearsExperience": 10,
+    "rating": 4.7,
+    "price": 300,
+    "availableSlots": [
+      "08:00",
+      "09:30",
+      "01:30",
+      "03:00",
+      "04:30"
+    ],
+    "phone": "+20 123 456 7892",
+    "email": "mahmoud.elsayed@example.com"
+  },
+  {
+    "name": "د. سارة أحمد",
+    "nameEn": "Dr. Sara Ahmed",
+    "specialty": "جلدية",
+    "location": "القاهرة - مصر الجديدة",
+    "locationEn": "Cairo - Heliopolis",
+    "yearsExperience": 8,
+    "rating": 4.6,
+    "price": 280,
+    "availableSlots": [
+      "10:00",
+      "11:30",
+      "02:00",
+      "03:30",
+      "05:00"
+    ],
+    "phone": "+20 123 456 7893",
+    "email": "sara.ahmed@example.com"
+  },
+  {
+    "name": "د. خالد عبد الله",
+    "nameEn": "Dr. Khaled Abdullah",
+    "specialty": "عيون",
+    "location": "الجيزة - الدقي",
+    "locationEn": "Giza - Dokki",
+    "yearsExperience": 20,
+    "rating": 4.9,
+    "price": 350,
+    "availableSlots": [
+      "08:30",
+      "10:00",
+      "12:00",
+      "02:30",
+      "04:00"
+    ],
+    "phone": "+20 123 456 7894",
+    "email": "khaled.abdullah@example.com"
+  },
+  {
+    "name": "د. نورهان علي",
+    "nameEn": "Dr. Norhan Ali",
+    "specialty": "نساء وولادة",
+    "location": "القاهرة - الزمالك",
+    "locationEn": "Cairo - Zamalek",
+    "yearsExperience": 14,
+    "rating": 4.8,
+    "price": 400,
+    "availableSlots": [
+      "09:00",
+      "10:30",
+      "01:00",
+      "02:30",
+      "04:30"
+    ],
+    "phone": "+20 123 456 7895",
+    "email": "norhan.ali@example.com"
+  },
+  {
+    "name": "د. عمرو محمد",
+    "nameEn": "Dr. Amr Mohamed",
+    "specialty": "قلب",
+    "location": "القاهرة - مدينة نصر",
+    "locationEn": "Cairo - Nasr City",
+    "yearsExperience": 18,
+    "rating": 4.9,
+    "price": 450,
+    "availableSlots": [
+      "08:00",
+      "09:30",
+      "12:30",
+      "02:00",
+      "03:30"
+    ],
+    "phone": "+20 123 456 7896",
+    "email": "amr.mohamed@example.com"
+  },
+  {
+    "name": "د. منى حسام",
+    "nameEn": "Dr. Mona Hossam",
+    "specialty": "عظام",
+    "location": "الجيزة - المهندسين",
+    "locationEn": "Giza - Mohandessin",
+    "yearsExperience": 11,
+    "rating": 4.7,
+    "price": 320,
+    "availableSlots": [
+      "09:00",
+      "10:30",
+      "01:30",
+      "03:00",
+      "04:30"
+    ],
+    "phone": "+20 123 456 7897",
+    "email": "mona.hossam@example.com"
+  },
+  {
+    "name": "د. يوسف إبراهيم",
+    "nameEn": "Dr. Youssef Ibrahim",
+    "specialty": "طب عام",
+    "location": "الإسكندرية - محطة الرمل",
+    "locationEn": "Alexandria - Raml Station",
+    "yearsExperience": 9,
+    "rating": 4.5,
+    "price": 180,
+    "availableSlots": [
+      "08:30",
+      "10:00",
+      "12:00",
+      "02:00",
+      "03:30"
+    ],
+    "phone": "+20 123 456 7898",
+    "email": "youssef.ibrahim@example.com"
+  },
+  {
+    "name": "د. هالة سعد",
+    "nameEn": "Dr. Hala Saad",
+    "specialty": "أطفال",
+    "location": "القاهرة - حلوان",
+    "locationEn": "Cairo - Helwan",
+    "yearsExperience": 13,
+    "rating": 4.8,
+    "price": 220,
+    "availableSlots": [
+      "09:30",
+      "11:00",
+      "01:00",
+      "02:30",
+      "04:00"
+    ],
+    "phone": "+20 123 456 7899",
+    "email": "hala.saad@example.com"
+  },
+  {
+    "name": "د. أحمد صلاح",
+    "nameEn": "Dr. Ahmed Salah",
+    "specialty": "أسنان",
+    "location": "القاهرة - المعادي",
+    "locationEn": "Cairo - Maadi",
+    "yearsExperience": 16,
+    "rating": 4.9,
+    "price": 350,
+    "availableSlots": [
+      "08:00",
+      "09:30",
+      "01:30",
+      "03:00",
+      "04:30"
+    ],
+    "phone": "+20 123 456 7800",
+    "email": "ahmed.salah@example.com"
+  },
+  {
+    "name": "د. رانيا محمود",
+    "nameEn": "Dr. Rania Mahmoud",
+    "specialty": "جلدية",
+    "location": "الجيزة - الهرم",
+    "locationEn": "Giza - Haram",
+    "yearsExperience": 7,
+    "rating": 4.6,
+    "price": 260,
+    "availableSlots": [
+      "10:00",
+      "11:30",
+      "02:00",
+      "03:30",
+      "05:00"
+    ],
+    "phone": "+20 123 456 7801",
+    "email": "rania.mahmoud@example.com"
+  }
+]

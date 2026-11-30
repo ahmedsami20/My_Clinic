@@ -119,6 +119,27 @@ export default {
   myAppointments: {
     title: 'My Appointments',
     subtitle: 'Manage all your medical appointments',
+    
+    edit: 'Edit',
+    delete: 'Delete',
+    editTitle: 'Edit appointment',
+    doctorUnavailable: 'The doctor is no longer available; you can only edit contact details and notes',
+    updated: 'Appointment updated successfully',
+    deleted: 'Appointment deleted',
+  
+  deleteConfirm: {
+    title: 'Confirm deletion',
+    message: 'This appointment will be permanently deleted and the time slot freed for other patients. Are you sure?',
+    confirm: 'Yes, delete appointment'
+  },
+  errors: {
+    NOT_EDITABLE: 'This appointment cannot be edited (it must be confirmed and more than 24 hours away)',
+    NOT_DELETABLE: 'This appointment cannot be deleted',
+    NOT_FOUND: 'Appointment not found',
+    FORBIDDEN: 'You are not allowed to do this',
+    UNAUTHORIZED: 'Your session expired, please log in again'
+  },
+
     filters: {
       all: 'All',
       upcoming: 'Upcoming',
@@ -285,5 +306,126 @@ export default {
     title: 'Appointment Reminder',
     message: 'You have an appointment with {doctorName} on {date} at {time}',
     ok: 'OK'
+  },
+
+  auth: {
+    login: 'Login',
+    register: 'Sign up',
+    registerPatient: 'Register as patient',
+    registerDoctor: 'Register as doctor',
+    dashboard: 'Dashboard',
+    roles: { patient: 'Patient', doctor: 'Doctor', admin: 'Admin' },
+
+    loginTitle: 'Login',
+    loginSubtitle: 'Enter your details to continue',
+    password: 'Password',
+    confirmPassword: 'Confirm password',
+    rememberMe: 'Remember me',
+    loggingIn: 'Logging in...',
+    noAccount: "Don't have an account?",
+    haveAccount: 'Already have an account?',
+
+    registerTitle: 'Create a new account',
+    registerSubtitle: 'Choose your account type and fill in your details',
+    iAmPatient: "I'm a patient",
+    iAmDoctor: "I'm a doctor",
+    fullName: 'Full name',
+    specialty: 'Specialty',
+    chooseSpecialty: 'Choose specialty',
+    licenseNumber: 'Medical license number',
+    yearsExperience: 'Years of experience',
+    consultationPrice: 'Consultation fee (EGP)',
+    createAccount: 'Create account',
+    creatingAccount: 'Creating account...',
+    passwordMismatch: 'Passwords do not match',
+
+    devAccounts: 'Demo accounts (development only)',
+    demoDoctor: 'Login as doctor',
+    demoPatient: 'Login as patient',
+    
+    loginToBook: 'Login to book',
+    loginToBookNotice: 'Please log in or create a patient account to book an appointment',
+    patientsOnly: 'Booking is available for patient accounts only',
+
+    errors: {
+      INVALID_CREDENTIALS: 'Incorrect email or password',
+      EMAIL_EXISTS: 'This email is already registered',
+      INVALID_ROLE: 'Invalid account type',
+      REQUEST_FAILED: 'Something went wrong, please try again'
+    }
+  },
+
+  admin: {
+    title: 'Admin Dashboard',
+    welcome: 'Welcome,',
+    doctorsManagement: 'Doctors management',
+    addDoctor: 'Add doctor',
+    editDoctor: 'Edit doctor',
+    searchPlaceholder: 'Search by name, specialty or clinic...',
+    filterAll: 'All statuses',
+    noDoctors: 'No matching doctors',
+    approve: 'Approve doctor',
+    stats: { total: 'Total doctors', active: 'Approved doctors', pending: 'Pending approval', specialties: 'Specialties' },
+    status: { active: 'Approved', pending: 'Pending' },
+    form: {
+      nameAr: 'Name (Arabic)',
+      nameEn: 'Name (English)',
+      specialty: 'Specialty',
+      status: 'Status',
+      location: 'Clinic / Hospital',
+      locationAr: 'Clinic / Hospital (Arabic)',
+      locationEn: 'Clinic / Hospital (English)',
+      years: 'Years of experience',
+      price: 'Consultation fee (EGP)',
+      slots: 'Available time slots',
+      slotsHint: 'Separate slots with commas, e.g. 09:00, 10:30, 02:00',
+      image: 'Doctor image URL (optional)'
+    },
+    savedCreate: 'Doctor added successfully',
+    savedEdit: 'Changes saved',
+    approved: '{name} was approved and is now visible to patients',
+    deleted: 'Doctor deleted',
+    confirmDeleteTitle: 'Confirm deletion',
+    confirmDelete: 'Are you sure you want to delete {name}? This cannot be undone.',
+    errors: {
+      NOT_FOUND: 'Doctor not found',
+      BAD_SLOTS: 'Invalid time format, use 09:00',
+      DUPLICATE_SLOTS: 'Duplicate time slot'
+    }
+  },
+
+  chat: {
+    title: 'Smart assistant',
+    subtitle: 'Booking help and general health tips',
+    open: 'Open chat',
+    close: 'Close',
+    clear: 'New conversation',
+    placeholder: 'Type your question...',
+    send: 'Send',
+    greeting: "Hi! I'm the smart assistant. I can help you choose a doctor, book an appointment and share general health tips. How can I help?",
+    quick: {
+      book: 'I want to book an appointment',
+      headache: 'I have a headache',
+      how: 'How do I book?',
+      tips: 'Tips to prevent colds'
+    },
+    disclaimer: 'The assistant does not replace a doctor and gives no diagnosis or prescriptions.',
+    retry: 'Retry',
+    book: 'Book',
+    currency: 'EGP',
+    loginHint: 'You need to log in to complete the booking.',
+    emergencyNote: 'In an emergency call an ambulance (123) or go to the nearest hospital immediately.',
+    errors: {
+      CHAT_UNAVAILABLE: 'The assistant is unavailable right now, please try again shortly.',
+      RATE_LIMITED: 'You sent many messages, please wait a minute and try again.',
+      BAD_REQUEST: "I couldn't understand that message, please rephrase it."
+    },
+    // Demo mode without AI (when no server is configured)
+    local: {
+      suggest: 'Based on what you said, the "{specialty}" specialty may suit you. This is not a diagnosis. These doctors are available for booking:',
+      noDoctors: 'The "{specialty}" specialty may suit you, but there are no available doctors in it right now.',
+      askSpecialty: 'Happy to help! Which specialty or symptoms are you looking for? e.g. dental, eyes, heart, skin, bones, children.',
+      demo: 'The smart assistant is not enabled yet (demo mode). I can help you pick a specialty and a doctor, e.g. type: "I need a dentist".'
+    }
   }
 }

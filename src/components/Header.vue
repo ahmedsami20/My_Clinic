@@ -8,11 +8,11 @@
             <i class="fas fa-stethoscope" :class="currentLanguage === 'ar' ? 'ms-2' : 'me-2'"></i>
             {{ currentLanguage === 'ar' ? 'عيادتي' : 'My Clinic' }}
           </router-link>
-          
+
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span class="navbar-toggler-icon" style="background-image: url('data:image/svg+xml;charset=utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' fill=\'white\' viewBox=\'0 0 30 30\'><path stroke=\'white\' stroke-width=\'2\' d=\'M4 7h22M4 15h22M4 23h22\'/></svg>');"></span>
           </button>
-          
+
           <div class="collapse navbar-collapse" id="navbarNav">
             <!-- Navigation Links - positioned based on language -->
             <ul class="navbar-nav" :class="currentLanguage === 'ar' ? 'ms-auto me-3' : 'me-auto'">
@@ -26,9 +26,20 @@
                   <i class="fas fa-user-md" :class="currentLanguage === 'ar' ? 'ms-1' : 'me-1'"></i>{{ $t('nav.doctors') }}
                 </router-link>
               </li>
-              <li class="nav-item">
+              <!-- "My appointments" is for patients (or visitors, who get sent to login) -->
+              <li class="nav-item" v-if="!auth.isDoctor.value && !auth.isAdmin.value">
                 <router-link to="/my-appointments" class="nav-link" :class="{ active: currentRoute === 'MyAppointments' }">
                   <i class="fas fa-calendar-check" :class="currentLanguage === 'ar' ? 'ms-1' : 'me-1'"></i>{{ $t('nav.myAppointments') }}
+                </router-link>
+              </li>
+              <li class="nav-item" v-if="auth.isAdmin.value">
+                <router-link to="/admin" class="nav-link" :class="{ active: currentRoute === 'AdminDashboard' }">
+                  <i class="fas fa-user-shield" :class="currentLanguage === 'ar' ? 'ms-1' : 'me-1'"></i>{{ $t('auth.adminPanel') }}
+                </router-link>
+              </li>
+              <li class="nav-item" v-if="auth.isDoctor.value">
+                <router-link to="/doctor-dashboard" class="nav-link" :class="{ active: currentRoute === 'DoctorDashboard' }">
+                  <i class="fas fa-columns" :class="currentLanguage === 'ar' ? 'ms-1' : 'me-1'"></i>{{ $t('auth.dashboard') }}
                 </router-link>
               </li>
               <li class="nav-item">
@@ -36,15 +47,69 @@
                   <i class="fas fa-envelope" :class="currentLanguage === 'ar' ? 'ms-1' : 'me-1'"></i>{{ $t('nav.contact') }}
                 </router-link>
               </li>
-              <li class="nav-item">
-                <router-link to="/doctor-login" class="nav-link" :class="{ active: currentRoute === 'DoctorLogin' }">
-                  <i class="fas fa-sign-in-alt" :class="currentLanguage === 'ar' ? 'ms-1' : 'me-1'"></i>{{ $t('nav.doctorLogin') }}
-                </router-link>
-              </li>
             </ul>
-            
-            <!-- Theme and Language Controls - always on the left/start -->
-            <div class="d-flex align-items-center gap-2">
+
+            <!-- Auth + Theme and Language Controls -->
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <!-- Guest: login + register buttons -->
+              <template v-if="!auth.isAuthenticated.value">
+                <router-link to="/login" class="btn btn-outline-light btn-sm">
+                  <i class="fas fa-sign-in-alt" :class="currentLanguage === 'ar' ? 'ms-1' : 'me-1'"></i>{{ $t('auth.login') }}
+                </router-link>
+
+                <div class="dropdown">
+                  <button class="btn btn-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-user-plus" :class="currentLanguage === 'ar' ? 'ms-1' : 'me-1'"></i>{{ $t('auth.register') }}
+                  </button>
+                  <ul class="dropdown-menu" :class="currentLanguage === 'ar' ? 'dropdown-menu-start' : 'dropdown-menu-end'">
+                    <li>
+                      <router-link class="dropdown-item" :to="{ name: 'Register', query: { role: 'patient' } }">
+                        <i class="fas fa-user" :class="currentLanguage === 'ar' ? 'ms-2' : 'me-2'"></i>{{ $t('auth.registerPatient') }}
+                      </router-link>
+                    </li>
+                    <li>
+                      <router-link class="dropdown-item" :to="{ name: 'Register', query: { role: 'doctor' } }">
+                        <i class="fas fa-user-md" :class="currentLanguage === 'ar' ? 'ms-2' : 'me-2'"></i>{{ $t('auth.registerDoctor') }}
+                      </router-link>
+                    </li>
+                  </ul>
+                </div>
+              </template>
+
+              <!-- Logged in: account menu -->
+              <div v-else class="dropdown">
+                <button class="btn btn-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="fas fa-user-circle" :class="currentLanguage === 'ar' ? 'ms-1' : 'me-1'"></i>{{ displayName }}
+                </button>
+                <ul class="dropdown-menu" :class="currentLanguage === 'ar' ? 'dropdown-menu-start' : 'dropdown-menu-end'">
+                  <li class="px-3 py-1">
+                    <small class="text-muted d-block">{{ auth.state.user.email }}</small>
+                    <span class="badge bg-primary">{{ $t('auth.roles.' + auth.role.value) }}</span>
+                  </li>
+                  <li><hr class="dropdown-divider"></li>
+                  <li v-if="auth.isAdmin.value">
+                    <router-link class="dropdown-item" to="/admin">
+                      <i class="fas fa-user-shield" :class="currentLanguage === 'ar' ? 'ms-2' : 'me-2'"></i>{{ $t('auth.adminPanel') }}
+                    </router-link>
+                  </li>
+                  <li v-if="auth.isDoctor.value">
+                    <router-link class="dropdown-item" to="/doctor-dashboard">
+                      <i class="fas fa-columns" :class="currentLanguage === 'ar' ? 'ms-2' : 'me-2'"></i>{{ $t('auth.dashboard') }}
+                    </router-link>
+                  </li>
+                  <li v-if="auth.isPatient.value">
+                    <router-link class="dropdown-item" to="/my-appointments">
+                      <i class="fas fa-calendar-check" :class="currentLanguage === 'ar' ? 'ms-2' : 'me-2'"></i>{{ $t('nav.myAppointments') }}
+                    </router-link>
+                  </li>
+                  <li>
+                    <button class="dropdown-item text-danger" type="button" @click="logout">
+                      <i class="fas fa-sign-out-alt" :class="currentLanguage === 'ar' ? 'ms-2' : 'me-2'"></i>{{ $t('nav.logout') }}
+                    </button>
+                  </li>
+                </ul>
+              </div>
+
               <!-- Language Toggle -->
               <button class="theme-toggle" @click="$emit('toggle-language')" :title="$t('language.' + (currentLanguage === 'ar' ? 'english' : 'arabic'))">
                 <i class="fas fa-globe"></i>
@@ -63,6 +128,8 @@
 </template>
 
 <script>
+import { useAuth } from '@/stores/auth'
+
 export default {
   name: 'Header',
   props: {
@@ -70,7 +137,22 @@ export default {
     currentRoute: String,
     currentLanguage: String
   },
-  emits: ['toggle-theme', 'toggle-language']
+  emits: ['toggle-theme', 'toggle-language'],
+  setup() {
+    const auth = useAuth()
+    return { auth }
+  },
+  computed: {
+    displayName() {
+      const name = this.auth.state.user?.name || ''
+      return name.split(' ').slice(0, 2).join(' ')
+    }
+  },
+  methods: {
+    logout() {
+      this.auth.logout()
+      this.$router.push('/')
+    }
+  }
 }
 </script>
-

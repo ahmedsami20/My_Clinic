@@ -324,22 +324,3 @@ export const validateAppointment = (appointmentData) => {
     errors
   }
 }
-
-/**
- * Get appointments that need reminders (within 24 hours)
- * @returns {Array} Array of appointments needing reminders
- */
-export const getAppointmentsNeedingReminders = () => {
-  const appointments = getAppointments()
-  const now = new Date()
-  const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000)
-  
-  return appointments.filter(appointment => {
-    if (appointment.status !== APPOINTMENT_STATUS.CONFIRMED) {
-      return false
-    }
-    
-    const appointmentDate = new Date(appointment.date)
-    return appointmentDate >= now && appointmentDate <= tomorrow
-  })
-}

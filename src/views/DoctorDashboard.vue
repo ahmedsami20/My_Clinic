@@ -9,7 +9,7 @@
   <h2>{{ $t('doctorDashboard.title') }}</h2>
   <p class="mb-0">
     {{ $t('doctorDashboard.welcome') }}
-    {{ $i18n.locale === 'ar' ? "د. أحمد محمد علي" : "Dr. Ahmed Mohamed Ali" }}
+    {{ doctorData?.name }}
   </p>
 </div>
 
@@ -358,12 +358,15 @@
 
 <script>
 import { useLanguage } from '@/composables/useLanguage'
+import { useAuth } from '@/stores/auth'
 
 export default {
   name: 'DoctorDashboard',
   setup() {
     const { formatDate, formatDateTime, getStatusTranslation } = useLanguage()
+    const auth = useAuth()
     return {
+      auth,
       formatDate,
       formatDateTime,
       getStatusTranslation
@@ -409,13 +412,20 @@ export default {
   },
   methods: {
     checkAuth() {
-      const doctorSession = localStorage.getItem('doctorSession')
-      if (!doctorSession) {
-        this.$router.push('/doctor-login')
+      // The router guard already blocks non-doctors; this is a safety net.
+      const user = this.auth.state.user
+      if (!user || user.role !== 'doctor') {
+        this.$router.push('/login')
         return
       }
-      this.doctorData = JSON.parse(doctorSession)
-      this.profileData = { ...this.doctorData }
+      this.doctorData = { ...user }
+      this.profileData = {
+        name: user.name || '',
+        specialty: user.specialty || '',
+        phone: user.phone || '',
+        email: user.email || '',
+        address: user.address || ''
+      }
     },
     loadData() {
       // Load all appointments for this doctor
@@ -423,8 +433,8 @@ export default {
       this.allAppointments = appointments.filter(apt => apt.doctorId === this.doctorData?.id)
     },
     logout() {
-      localStorage.removeItem('doctorSession')
-      this.$router.push('/doctor-login')
+      this.auth.logout()
+      this.$router.push('/')
     },
     viewPatientDetails(appointment) {
       this.selectedPatient = appointment
@@ -452,17 +462,14 @@ export default {
         this.loadData()
       }
     },
-    updateProfile() {
-      // Update doctor profile
-      const updatedData = {
-        ...this.doctorData,
-        ...this.profileData
+    async updateProfile() {
+      try {
+        const updated = await this.auth.updateUser(this.profileData)
+        this.doctorData = { ...updated }
+        alert(this.$t('doctorDashboard.profileUpdated'))
+      } catch (error) {
+        alert(this.$t('auth.errors.REQUEST_FAILED'))
       }
-      localStorage.setItem('doctorSession', JSON.stringify(updatedData))
-      this.doctorData = updatedData
-      
-      // Show success message
-      alert(this.$t('doctorDashboard.profileUpdated'))
     }
   }
 }

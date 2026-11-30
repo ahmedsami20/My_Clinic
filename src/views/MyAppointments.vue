@@ -7,6 +7,15 @@
           <p>{{ $t('myAppointments.subtitle') }}</p>
         </div>
 
+        <div v-if="notice" class="alert alert-success alert-dismissible">
+          <i class="fas fa-check-circle me-2"></i>{{ notice }}
+          <button type="button" class="btn-close" @click="notice = ''"></button>
+        </div>
+        <div v-if="pageError" class="alert alert-danger alert-dismissible">
+          <i class="fas fa-exclamation-circle me-2"></i>{{ pageError }}
+          <button type="button" class="btn-close" @click="pageError = ''"></button>
+        </div>
+
         <!-- Filter Tabs -->
         <div class="filter-container mb-4">
           <div class="btn-group w-100" role="group">
@@ -112,19 +121,19 @@
                       <!-- Actions -->
                       <div class="mt-3">
                         <button 
-                          v-if="canCancelAppointment(appointment)"
-                          @click="showCancelModal(appointment)"
-                          class="btn btn-danger btn-sm me-2"
-                        >
-                          <i class="fas fa-times me-1"></i>{{ $t('myAppointments.cancelAppointment') }}
-                        </button>
-                        
-                        <button 
-                          v-if="canRescheduleAppointment(appointment)"
-                          @click="rescheduleAppointment(appointment)"
+                          v-if="canModify(appointment)"
+                          @click="openEdit(appointment)"
                           class="btn btn-warning btn-sm me-2"
                         >
-                          <i class="fas fa-edit me-1"></i>{{ $t('myAppointments.reschedule') }}
+                          <i class="fas fa-edit me-1"></i>{{ $t('myAppointments.edit') }}
+                        </button>
+
+                        <button 
+                          v-if="canDelete(appointment)"
+                          @click="askDelete(appointment)"
+                          class="btn btn-danger btn-sm me-2"
+                        >
+                          <i class="fas fa-trash me-1"></i>{{ $t('myAppointments.delete') }}
                         </button>
                         
                         <button 
@@ -144,48 +153,108 @@
       </div>
     </div>
 
-    <!-- Cancel Confirmation Modal -->
-    <div v-if="showCancelConfirm" class="modal fade show" style="display: block;" tabindex="-1">
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">{{ $t('myAppointments.cancelConfirm.title') }}</h5>
-            <button type="button" class="btn-close" @click="closeCancelModal"></button>
-          </div>
-          <div class="modal-body">
-            <div class="alert alert-warning">
-              <i class="fas fa-exclamation-triangle me-2"></i>
-              {{ $t('myAppointments.cancelConfirm.message') }}
+    <!-- Delete Confirmation Modal -->
+    <template v-if="appointmentToDelete">
+      <div class="modal fade show" style="display: block;" tabindex="-1">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">{{ $t('myAppointments.deleteConfirm.title') }}</h5>
+              <button type="button" class="btn-close" @click="closeDeleteModal"></button>
             </div>
-            <div v-if="appointmentToCancel">
-              <p><strong>{{ $t('booking.doctor') }}:</strong> {{ appointmentToCancel.doctorName }}</p>
-              <p><strong>{{ $t('common.date') }}:</strong> {{ formatDate(appointmentToCancel.date) }}</p>
-              <p><strong>{{ $t('common.time') }}:</strong> {{ appointmentToCancel.time }}</p>
+            <div class="modal-body">
+              <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                {{ $t('myAppointments.deleteConfirm.message') }}
+              </div>
+              <p><strong>{{ $t('booking.doctor') }}:</strong> {{ appointmentToDelete.doctorName }}</p>
+              <p><strong>{{ $t('common.date') }}:</strong> {{ formatDate(appointmentToDelete.date) }}</p>
+              <p class="mb-0"><strong>{{ $t('common.time') }}:</strong> {{ appointmentToDelete.time }}</p>
             </div>
-            <div class="form-group mt-3">
-              <label class="form-label">{{ $t('myAppointments.cancelConfirm.reason') }}</label>
-              <textarea 
-                class="form-control" 
-                v-model="cancelReason"
-                rows="3"
-                :placeholder="$t('myAppointments.cancelConfirm.reasonPlaceholder')"
-              ></textarea>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" @click="closeDeleteModal">{{ $t('common.cancel') }}</button>
+              <button type="button" class="btn btn-danger" :disabled="busy" @click="confirmDelete">
+                <i v-if="busy" class="fas fa-spinner fa-spin me-2"></i>
+                <i v-else class="fas fa-trash me-2"></i>{{ $t('myAppointments.deleteConfirm.confirm') }}
+              </button>
             </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" @click="closeCancelModal">
-              {{ $t('myAppointments.cancelConfirm.cancelAction') }}
-            </button>
-            <button type="button" class="btn btn-danger" @click="confirmCancel">
-              <i class="fas fa-times me-2"></i>{{ $t('myAppointments.cancelConfirm.confirmCancel') }}
-            </button>
           </div>
         </div>
       </div>
-    </div>
+      <div class="modal-backdrop fade show"></div>
+    </template>
+
+    <!-- Edit Appointment Modal -->
+    <template v-if="editing">
+      <div class="modal fade show" style="display: block;" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">{{ $t('myAppointments.editTitle') }} — {{ editing.doctorName }}</h5>
+              <button type="button" class="btn-close" @click="closeEdit"></button>
+            </div>
+            <form @submit.prevent="saveEdit" novalidate>
+              <div class="modal-body">
+                <div class="row">
+                  <div class="col-md-6 mb-3">
+                    <label class="form-label">{{ $t('myAppointments.patientName') }} *</label>
+                    <input type="text" class="form-control" v-model.trim="form.patientName" :class="{ 'is-invalid': errors.patientName }">
+                    <div class="invalid-feedback">{{ errors.patientName }}</div>
+                  </div>
+                  <div class="col-md-6 mb-3">
+                    <label class="form-label">{{ $t('common.phone') }} *</label>
+                    <input type="tel" class="form-control" v-model.trim="form.phone" :class="{ 'is-invalid': errors.phone }">
+                    <div class="invalid-feedback">{{ errors.phone }}</div>
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label">{{ $t('common.email') }} *</label>
+                  <input type="email" class="form-control" v-model.trim="form.email" :class="{ 'is-invalid': errors.email }" dir="ltr">
+                  <div class="invalid-feedback">{{ errors.email }}</div>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label">{{ $t('common.date') }} *</label>
+                  <input type="date" class="form-control" v-model="form.date" :min="minDate" :disabled="!editDoctor" :class="{ 'is-invalid': errors.date }">
+                  <div class="invalid-feedback">{{ errors.date }}</div>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label">{{ $t('common.time') }} *</label>
+                  <div v-if="!editDoctor" class="text-muted small">{{ $t('myAppointments.doctorUnavailable') }} ({{ form.time }})</div>
+                  <div v-else class="row g-2">
+                    <div v-for="slot in editDoctor.availableSlots" :key="slot" class="col-md-2 col-4">
+                      <div
+                        class="time-slot text-center"
+                        :class="{ selected: form.time === slot, unavailable: isSlotUnavailable(slot) }"
+                        @click="selectSlot(slot)"
+                      >{{ slot }}</div>
+                    </div>
+                  </div>
+                  <div v-if="errors.time" class="text-danger small mt-1">{{ errors.time }}</div>
+                </div>
+
+                <div class="mb-1">
+                  <label class="form-label">{{ $t('common.notes') }}</label>
+                  <textarea class="form-control" rows="3" v-model="form.notes"></textarea>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" @click="closeEdit">{{ $t('common.cancel') }}</button>
+                <button type="submit" class="btn btn-primary" :disabled="busy">
+                  <i v-if="busy" class="fas fa-spinner fa-spin me-2"></i>{{ $t('common.save') }}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="modal-backdrop fade show"></div>
+    </template>
 
     <!-- Appointment Details Modal -->
-    <div v-if="showDetailsModal" class="modal fade show" style="display: block;" tabindex="-1">
+    <div v-if="showDetailsModal" class="modal fade show appointment-details-modal" style="display: block;" tabindex="-1">
       <div class="modal-dialog modal-lg">
         <div class="modal-content">
           <div class="modal-header">
@@ -273,6 +342,15 @@
 
 <script>
 import { useLanguage } from '@/composables/useLanguage'
+import { getDoctor } from '@/services/doctorsService'
+import {
+  getMyAppointments,
+  getBookedSlots,
+  updateAppointment,
+  deleteAppointment,
+  canModify,
+  canDelete
+} from '@/services/appointmentsService'
 
 export default {
   name: 'MyAppointments',
@@ -282,18 +360,32 @@ export default {
       formatDate,
       formatDateTime,
       getSpecialtyTranslation,
-      getStatusTranslation
+      getStatusTranslation,
+      canModify,
+      canDelete
     }
   },
   data() {
     return {
       appointments: [],
       activeFilter: 'all',
-      showCancelConfirm: false,
-      appointmentToCancel: null,
-      cancelReason: '',
       showDetailsModal: false,
-      selectedAppointment: null
+      selectedAppointment: null,
+
+      // edit
+      editing: null,
+      editDoctor: null,
+      bookedSlots: [],
+      form: { patientName: '', phone: '', email: '', date: '', time: '', notes: '' },
+      errors: {},
+      minDate: new Date().toISOString().split('T')[0],
+
+      // delete
+      appointmentToDelete: null,
+
+      busy: false,
+      notice: '',
+      pageError: ''
     }
   },
   computed: {
@@ -322,65 +414,144 @@ export default {
       }).sort((a, b) => new Date(b.date) - new Date(a.date))
     }
   },
+  watch: {
+    // booked slots depend on the chosen date
+    'form.date'(newDate, oldDate) {
+      if (!this.editing || !oldDate) return
+      this.loadBookedSlots()
+      // the original time is only valid on the original date
+      if (newDate !== this.editing.date && this.form.time === this.editing.time) this.form.time = ''
+    }
+  },
   mounted() {
     this.loadAppointments()
   },
   methods: {
-    loadAppointments() {
-      this.appointments = JSON.parse(localStorage.getItem('appointments') || '[]')
+    async loadAppointments() {
+      // Only the logged-in patient's own appointments
+      try {
+        this.appointments = await getMyAppointments()
+      } catch (error) {
+        this.appointments = []
+      }
     },
     setFilter(filter) {
       this.activeFilter = filter
     },
-    canCancelAppointment(appointment) {
-      const appointmentDate = new Date(appointment.date)
-      const now = new Date()
-      const hoursDiff = (appointmentDate - now) / (1000 * 60 * 60)
-      
-      return hoursDiff > 24 && appointment.status === 'مؤكد'
+    errorText(error) {
+      const key = `myAppointments.errors.${error.code}`
+      return this.$te(key) ? this.$t(key) : this.$t('auth.errors.REQUEST_FAILED')
     },
-    canRescheduleAppointment(appointment) {
-      const appointmentDate = new Date(appointment.date)
-      const now = new Date()
-      const hoursDiff = (appointmentDate - now) / (1000 * 60 * 60)
-      
-      return hoursDiff > 24 && appointment.status === 'مؤكد'
-    },
-    showCancelModal(appointment) {
-      this.appointmentToCancel = appointment
-      this.showCancelConfirm = true
-      this.cancelReason = ''
-    },
-    closeCancelModal() {
-      this.showCancelConfirm = false
-      this.appointmentToCancel = null
-      this.cancelReason = ''
-    },
-    confirmCancel() {
-      if (this.appointmentToCancel) {
-        // Update appointment status
-        const appointments = JSON.parse(localStorage.getItem('appointments') || '[]')
-        const index = appointments.findIndex(apt => apt.id === this.appointmentToCancel.id)
-        
-        if (index !== -1) {
-          appointments[index].status = 'ملغي'
-          appointments[index].cancelReason = this.cancelReason
-          appointments[index].canceledAt = new Date().toISOString()
-          
-          localStorage.setItem('appointments', JSON.stringify(appointments))
-          this.loadAppointments()
-        }
+
+    // ---------- edit ----------
+    async openEdit(appointment) {
+      this.errors = {}
+      this.editing = appointment
+      this.form = {
+        patientName: appointment.patientName,
+        phone: appointment.phone,
+        email: appointment.email,
+        date: appointment.date,
+        time: appointment.time,
+        notes: appointment.notes || ''
       }
-      this.closeCancelModal()
+      this.bookedSlots = []
+      // The doctor's slots; if the doctor was removed meanwhile, only contact details / notes can change
+      try {
+        this.editDoctor = await getDoctor(appointment.doctorId)
+      } catch (error) {
+        this.editDoctor = null
+      }
+      this.loadBookedSlots()
     },
-    rescheduleAppointment(appointment) {
-      // Navigate to booking page with pre-filled data
-      this.$router.push({
-        name: 'BookAppointment',
-        params: { doctorId: appointment.doctorId },
-        query: { reschedule: appointment.id }
-      })
+    closeEdit() {
+      this.editing = null
+      this.editDoctor = null
     },
+    async loadBookedSlots() {
+      if (!this.editing || !this.form.date) return
+      try {
+        this.bookedSlots = await getBookedSlots(this.editing.doctorId, this.form.date)
+      } catch (error) {
+        this.bookedSlots = []
+      }
+    },
+    isSlotUnavailable(slot) {
+      // the appointment's own current slot stays selectable
+      const own = this.editing && this.form.date === this.editing.date && slot === this.editing.time
+      return !own && this.bookedSlots.includes(slot)
+    },
+    selectSlot(slot) {
+      if (this.isSlotUnavailable(slot)) return
+      this.form.time = slot
+      delete this.errors.time
+    },
+    validate() {
+      const e = {}
+      const f = this.form
+      const req = this.$t('validation.required')
+
+      if (!f.patientName) e.patientName = req
+      else if (f.patientName.length < 3) e.patientName = this.$t('validation.minLength', { min: 3 })
+
+      if (!f.phone) e.phone = req
+      else if (!/^01[0-9]{9}$/.test(f.phone.replace(/\s/g, ''))) e.phone = this.$t('validation.phone')
+
+      if (!f.email) e.email = req
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) e.email = this.$t('validation.email')
+
+      if (!f.date) e.date = req
+      else if (new Date(f.date) <= new Date()) e.date = this.$t('validation.futureDate')
+
+      if (!f.time) e.time = req
+
+      this.errors = e
+      return Object.keys(e).length === 0
+    },
+    async saveEdit() {
+      if (!this.validate()) return
+      this.busy = true
+      try {
+        await updateAppointment(this.editing.id, { ...this.form })
+        this.notice = this.$t('myAppointments.updated')
+        this.closeEdit()
+        await this.loadAppointments()
+      } catch (error) {
+        if (error.code === 'SLOT_TAKEN') {
+          this.form.time = ''
+          await this.loadBookedSlots()
+          this.errors = { time: this.$t('auth.errors.SLOT_TAKEN') }
+        } else {
+          this.pageError = this.errorText(error)
+          this.closeEdit()
+        }
+      } finally {
+        this.busy = false
+      }
+    },
+
+    // ---------- delete ----------
+    askDelete(appointment) {
+      this.appointmentToDelete = appointment
+    },
+    closeDeleteModal() {
+      this.appointmentToDelete = null
+    },
+    async confirmDelete() {
+      this.busy = true
+      try {
+        await deleteAppointment(this.appointmentToDelete.id)
+        this.notice = this.$t('myAppointments.deleted')
+        this.closeDeleteModal()
+        await this.loadAppointments()
+      } catch (error) {
+        this.pageError = this.errorText(error)
+        this.closeDeleteModal()
+      } finally {
+        this.busy = false
+      }
+    },
+
     viewDetails(appointment) {
       this.selectedAppointment = appointment
       this.showDetailsModal = true
@@ -397,3 +568,28 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.appointment-details-modal .modal-body {
+  line-height: 1.8 !important;
+  font-family: 'Cairo', sans-serif;
+}
+
+.appointment-details-modal .modal-body h4,
+.appointment-details-modal .modal-body p,
+.appointment-details-modal .modal-body strong,
+.appointment-details-modal .modal-body td,
+.appointment-details-modal .modal-body span {
+  line-height: 1.8 !important;
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+  font-stretch: normal !important;
+  writing-mode: horizontal-tb !important;
+  transform: none !important;
+}
+
+.appointment-details-modal .modal-body td {
+  vertical-align: top;
+  padding: 8px;
+}
+</style>

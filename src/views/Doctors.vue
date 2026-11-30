@@ -99,7 +99,7 @@
             
             <button @click="bookAppointment(doctor.id)" class="book-btn w-100" type="button" :disabled="loading">
               <i class="fas fa-calendar-plus me-2"></i>
-              {{ $t('doctors.bookAppointment') }}
+              {{ auth.isAuthenticated.value ? $t('doctors.bookAppointment') : $t('auth.loginToBook') }}
             </button>
           </div>
         </div>
@@ -156,14 +156,17 @@
 </template>
 
 <script>
-import { doctors, specialties } from '@/data/doctors.js'
+import { specialties } from '@/data/doctors.js'
+import { getDoctors } from '@/services/doctorsService'
+import { useAuth } from '@/stores/auth'
 import { useLanguage } from '@/composables/useLanguage'
 
 export default {
   name: 'Doctors',
   setup() {
     const { locale } = useLanguage()
-    return { locale }
+    const auth = useAuth()
+    return { locale, auth }
   },
   data() {
     return {
@@ -185,10 +188,10 @@ export default {
         const query = this.searchQuery.toLowerCase()
         filtered = filtered.filter(doctor => {
           const nameMatch = this.getLocalizedName(doctor).toLowerCase().includes(query)
-          const locationMatch = this.getLocalizedLocation(doctor).toLowerCase().includes(query)
           const specialtyMatch = doctor.specialty.toLowerCase().includes(query)
           
-          return nameMatch || specialtyMatch || locationMatch
+          // Search is by doctor name / specialty only (no city search)
+          return nameMatch || specialtyMatch
         })
       }
 
@@ -244,8 +247,14 @@ export default {
     }
   },
   methods: {
-    initializeComponent() {
-      this.doctors = doctors
+    async initializeComponent() {
+      this.loading = true
+      try {
+        // Only doctors approved by the admin are listed publicly
+        this.doctors = await getDoctors()
+      } finally {
+        this.loading = false
+      }
       this.handleRouteQuery()
     },
     
@@ -323,6 +332,11 @@ export default {
     },
     
     bookAppointment(doctorId) {
+      // Doctors / admins cannot book; visitors are redirected to login by the router guard
+      if (this.auth.isAuthenticated.value && !this.auth.isPatient.value) {
+        alert(this.$t('auth.patientsOnly'))
+        return
+      }
       this.$router.push({ 
         name: 'BookAppointment', 
         params: { doctorId: doctorId.toString() } 
@@ -337,4 +351,3 @@ export default {
   }
 }
 </script>
-

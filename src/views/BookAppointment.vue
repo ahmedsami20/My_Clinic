@@ -217,7 +217,9 @@
 </template>
 
 <script>
-import { doctors } from '@/data/doctors.js'
+import { getDoctor } from '@/services/doctorsService'
+import { createAppointment, getBookedSlots } from '@/services/appointmentsService'
+import { useAuth } from '@/stores/auth'
 import { useLanguage } from '@/composables/useLanguage'
 
 export default {
@@ -230,7 +232,9 @@ export default {
   },
   setup() {
     const { formatDate, formatNumber } = useLanguage()
+    const auth = useAuth()
     return {
+      auth,
       formatDate,
       formatNumber
     }
@@ -238,6 +242,7 @@ export default {
   data() {
     return {
       doctor: null,
+      bookedSlots: [],
       form: {
         patientName: '',
         phone: '',
@@ -255,15 +260,41 @@ export default {
   },
   mounted() {
     this.loadDoctor()
+    // The patient is logged in (route guard): pre-fill their details
+    const user = this.auth.state.user
+    if (user) {
+      this.form.patientName = user.name || ''
+      this.form.phone = user.phone || ''
+      this.form.email = user.email || ''
+    }
     // Set default date to tomorrow
     const tomorrow = new Date()
     tomorrow.setDate(tomorrow.getDate() + 1)
     this.form.date = tomorrow.toISOString().split('T')[0]
   },
+  watch: {
+    // booked slots depend on the chosen date
+    'form.date'() {
+      this.form.time = ''
+      this.loadBookedSlots()
+    }
+  },
   methods: {
-    loadDoctor() {
-      const id = parseInt(this.doctorId)
-      this.doctor = doctors.find(doc => doc.id === id)
+    async loadBookedSlots() {
+      if (!this.form.date) return
+      try {
+        this.bookedSlots = await getBookedSlots(this.doctorId, this.form.date)
+      } catch (error) {
+        this.bookedSlots = []
+      }
+    },
+
+    async loadDoctor() {
+      try {
+        this.doctor = await getDoctor(this.doctorId)
+      } catch (error) {
+        this.doctor = null
+      }
       if (!this.doctor) {
         this.$router.push('/doctors')
       }
@@ -271,15 +302,15 @@ export default {
 
     // Helper methods for localization
     getLocalizedName(doctor) {
-      return this.$i18n.locale === 'ar' ? doctor.name : doctor.nameEn
+      return this.$i18n.locale === 'ar' ? doctor?.name : doctor?.nameEn
     },
     
     getLocalizedLocation(doctor) {
-      return this.$i18n.locale === 'ar' ? doctor.location : doctor.locationEn
+      return this.$i18n.locale === 'ar' ? doctor?.location : doctor?.locationEn
     },
     
     getLocalizedExperience(doctor) {
-      return this.$i18n.locale === 'ar' ? doctor.experience : doctor.experienceEn
+      return this.$i18n.locale === 'ar' ? doctor?.experience : doctor?.experienceEn
     },
 
     selectTimeSlot(slot) {
@@ -292,13 +323,7 @@ export default {
     },
 
     isSlotUnavailable(slot) {
-      // Check if slot is already booked for selected date
-      const appointments = JSON.parse(localStorage.getItem('appointments') || '[]')
-      return appointments.some(apt => 
-        apt.doctorId === this.doctor?.id && 
-        apt.date === this.form.date && 
-        apt.time === slot
-      )
+      return this.bookedSlots.includes(slot)
     },
 
     validateForm() {
@@ -348,17 +373,8 @@ export default {
       this.isSubmitting = true
       
       try {
-        // Simulate API call delay
-        await new Promise(resolve => setTimeout(resolve, 2000))
-        
-        // Generate booking ID
-        this.bookingId = Math.random().toString(36).substr(2, 9).toUpperCase()
-        
-        // Save to localStorage with localized doctor data
-        const appointments = JSON.parse(localStorage.getItem('appointments') || '[]')
-        const newAppointment = {
-          id: Date.now(),
-          bookingId: this.bookingId,
+        // patientId is NOT sent: the server takes it from the login token
+        const appointment = await createAppointment({
           doctorId: this.doctor.id,
           doctorName: this.getLocalizedName(this.doctor),
           doctorSpecialty: this.doctor.specialty,
@@ -370,19 +386,23 @@ export default {
           date: this.form.date,
           time: this.form.time,
           notes: this.form.notes,
-          status: 'مؤكد',
-          createdAt: new Date().toISOString(),
-          locale: this.$i18n.locale // Save the language used for booking
-        }
-        
-        appointments.push(newAppointment)
-        localStorage.setItem('appointments', JSON.stringify(appointments))
-        
+          locale: this.$i18n.locale // language used for the booking
+        })
+        this.bookingId = appointment.bookingId
+
         this.showSuccessModal = true
         
       } catch (error) {
-        console.error('Error booking appointment:', error)
-        alert(this.$t('contact.errorMessage'))
+        if (error.code === 'SLOT_TAKEN') {
+          // someone else took it meanwhile: refresh the slots and ask for another one
+          this.form.time = ''
+          await this.loadBookedSlots()
+          this.errors.time = this.$t('auth.errors.SLOT_TAKEN')
+        } else if (error.code === 'UNAUTHORIZED') {
+          this.$router.push({ name: 'Login', query: { redirect: this.$route.fullPath, reason: 'book' } })
+        } else {
+          alert(this.$t('contact.errorMessage'))
+        }
       } finally {
         this.isSubmitting = false
       }
