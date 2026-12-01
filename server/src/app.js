@@ -9,6 +9,8 @@ import { notFound, errorHandler } from './middleware/errorHandler.js'
 import chatRouter from './chat.js'
 import authRouter from './routes/auth.routes.js'
 import usersRouter from './routes/users.routes.js'
+import doctorsRouter from './routes/doctors.routes.js'
+import appointmentsRouter from './routes/appointments.routes.js'
 
 const app = express()
 
@@ -32,8 +34,8 @@ app.get('/api/health', (req, res) => {
 app.use('/api/chat', chatRouter) // step 5
 app.use('/api/auth', authRouter) // part 3
 app.use('/api/users', usersRouter) // part 3
-// part 4: app.use('/api/doctors', doctorsRouter)
-// part 5: app.use('/api/appointments', appointmentsRouter)
+app.use('/api/doctors', doctorsRouter) // part 4
+app.use('/api/appointments', appointmentsRouter) // part 5
 
 app.use(notFound)
 app.use(errorHandler)

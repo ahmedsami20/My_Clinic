@@ -12,6 +12,16 @@ export const loginLimiter = rateLimit({
   handler: tooMany
 })
 
+// Limits booking spam: 30 booking requests per logged-in user per hour (must run AFTER authenticate).
+export const bookingLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  keyGenerator: (req) => String(req.user?._id ?? 'anonymous'),
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: tooMany
+})
+
 // Limits fake-account creation: 10 registrations per IP per hour.
 export const registerLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,

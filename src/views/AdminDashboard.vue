@@ -80,7 +80,10 @@
             <tbody>
               <tr v-for="d in filtered" :key="d.id">
                 <td><img :src="d.image" class="thumb" :alt="localName(d)"></td>
-                <td class="fw-semibold">{{ localName(d) }}</td>
+                <td>
+                  <div class="fw-semibold">{{ localName(d) }}</div>
+                  <small v-if="d.licenseNumber" class="text-muted d-block">{{ $t('admin.form.license') }}: {{ d.licenseNumber }}</small>
+                </td>
                 <td>{{ $t('specialties.' + d.specialty) }}</td>
                 <td>{{ localLocation(d) || '—' }}</td>
                 <td>{{ d.price }}</td>
@@ -110,14 +113,14 @@
     <!-- Add / Edit modal -->
     <template v-if="showForm">
       <div class="modal fade show" style="display: block;" tabindex="-1">
-        <div class="modal-dialog modal-lg doctor-dialog-scrollable">
-          <div class="modal-content doctor-modal-content">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+          <div class="modal-content">
             <div class="modal-header">
               <h5 class="modal-title">{{ editingId ? $t('admin.editDoctor') : $t('admin.addDoctor') }}</h5>
               <button type="button" class="btn-close" @click="closeForm"></button>
             </div>
             <form @submit.prevent="save" novalidate>
-              <div class="modal-body doctor-modal-body">
+              <div class="modal-body">
                 <div class="row">
                   <div class="col-md-6 mb-3">
                     <label class="form-label">{{ $t('admin.form.nameAr') }} *</label>
@@ -218,15 +221,19 @@
           <div class="modal-content">
             <div class="modal-header">
               <h5 class="modal-title">{{ $t('admin.confirmDeleteTitle') }}</h5>
-              <button type="button" class="btn-close" @click="toDelete = null"></button>
+              <button type="button" class="btn-close" @click="closeDelete"></button>
             </div>
             <div class="modal-body">
               <p class="mb-0">{{ $t('admin.confirmDelete', { name: localName(toDelete) }) }}</p>
+              <div v-if="deleteBlocked" class="alert alert-warning mt-3 mb-0">
+                <i class="fas fa-exclamation-triangle me-2"></i>{{ $t('admin.hasAppointments', { count: deleteBlocked.count }) }}
+              </div>
             </div>
             <div class="modal-footer">
-              <button type="button" class="btn btn-secondary" @click="toDelete = null">{{ $t('common.cancel') }}</button>
-              <button type="button" class="btn btn-danger" :disabled="saving" @click="confirmDelete">
-                <i v-if="saving" class="fas fa-spinner fa-spin me-2"></i>{{ $t('common.delete') }}
+              <button type="button" class="btn btn-secondary" @click="closeDelete">{{ $t('common.cancel') }}</button>
+              <button type="button" class="btn btn-danger" :disabled="saving" @click="confirmDelete(!!deleteBlocked)">
+                <i v-if="saving" class="fas fa-spinner fa-spin me-2"></i>
+                {{ deleteBlocked ? $t('admin.deleteAndCancel') : $t('common.delete') }}
               </button>
             </div>
           </div>
@@ -278,6 +285,7 @@ export default {
       form: emptyForm(),
       errors: {},
       toDelete: null,
+      deleteBlocked: null, // { count } when the doctor still has upcoming appointments
       notice: '',
       pageError: ''
     }
@@ -313,7 +321,8 @@ export default {
     },
     errorText(error) {
       const key = `admin.errors.${error.code}`
-      return this.$te(key) ? this.$t(key) : this.$t('auth.errors.REQUEST_FAILED')
+      const common = `auth.errors.${error.code}`
+      return this.$te(key) ? this.$t(key) : this.$te(common) ? this.$t(common) : this.$t('auth.errors.REQUEST_FAILED')
     },
 
     async load() {
@@ -415,7 +424,7 @@ export default {
     // ----- approve -----
     async approve(d) {
       try {
-        await updateDoctor(d.id, { ...d, status: 'active' })
+        await updateDoctor(d.id, { status: 'active' }) // only the status changes
         this.notice = this.$t('admin.approved', { name: this.localName(d) })
         await this.load()
       } catch (error) {
@@ -425,18 +434,30 @@ export default {
 
     // ----- delete -----
     askDelete(d) {
+      this.deleteBlocked = null
       this.toDelete = d
     },
-    async confirmDelete() {
+    closeDelete() {
+      this.toDelete = null
+      this.deleteBlocked = null
+    },
+    /** force = true: also cancel the doctor's upcoming appointments (asked after a 409). */
+    async confirmDelete(force = false) {
       this.saving = true
       try {
-        await deleteDoctor(this.toDelete.id)
-        this.notice = this.$t('admin.deleted')
-        this.toDelete = null
+        const result = await deleteDoctor(this.toDelete.id, { cancelAppointments: force })
+        this.notice = result.cancelledAppointments
+          ? this.$t('admin.deletedCancelled', { count: result.cancelledAppointments })
+          : this.$t('admin.deleted')
+        this.closeDelete()
         await this.load()
       } catch (error) {
-        this.pageError = this.errorText(error)
-        this.toDelete = null
+        if (error.code === 'HAS_UPCOMING_APPOINTMENTS') {
+          this.deleteBlocked = { count: error.details?.count ?? 0 } // ask the admin to confirm
+        } else {
+          this.pageError = this.errorText(error)
+          this.closeDelete()
+        }
       } finally {
         this.saving = false
       }
@@ -476,49 +497,5 @@ export default {
 .dark-mode .modal-content {
   background: #2c3e50;
   color: #ecf0f1;
-}
-
-/* Doctor add/edit modal */
-.doctor-modal-dialog {
-  height: calc(100vh - 2rem);
-  max-height: calc(100vh - 2rem);
-  margin-top: 1rem;
-  margin-bottom: 1rem;
-}
-
-.doctor-modal-content {
-  height: 100%;
-  max-height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.doctor-modal-content form {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.doctor-modal-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-.doctor-modal-content .modal-header,
-.doctor-modal-content .modal-footer {
-  flex-shrink: 0;
-}
-
-/* Mobile */
-@media (max-width: 576px) {
-  .doctor-modal-dialog {
-    height: calc(100vh - 1rem);
-    max-height: calc(100vh - 1rem);
-    margin: 0.5rem;
-  }
 }
 </style>

@@ -83,9 +83,19 @@ export function useAuth() {
       return applyAuth(await authService.register(payload), false)
     },
     async updateUser(updates) {
-      state.user = await authService.updateProfile(state.user.id, updates)
+      state.user = await authService.updateProfile(updates)
       persist()
       return state.user
+    },
+    /** Re-reads the user from the server (role, doctor approval status...). A 401 signs out via main.js. */
+    async refresh() {
+      if (!state.token) return
+      try {
+        state.user = await authService.getCurrentUser()
+        persist()
+      } catch {
+        /* network error: keep the saved session as it is */
+      }
     },
     logout: clearSession
   }

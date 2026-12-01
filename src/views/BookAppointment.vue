@@ -401,7 +401,8 @@ export default {
         } else if (error.code === 'UNAUTHORIZED') {
           this.$router.push({ name: 'Login', query: { redirect: this.$route.fullPath, reason: 'book' } })
         } else {
-          alert(this.$t('contact.errorMessage'))
+          const key = `auth.errors.${error.code}` // NETWORK_ERROR, RATE_LIMITED, VALIDATION_ERROR...
+          alert(this.$te(key) ? this.$t(key) : this.$t('contact.errorMessage'))
         }
       } finally {
         this.isSubmitting = false

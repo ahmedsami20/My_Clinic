@@ -1,68 +1,32 @@
-/*import { fileURLToPath, URL } from 'node:url'
-
+import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    vue(),
-    vueDevTools(),
-  ],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
-    },
-  },
-})*/
-
-/*export default defineConfig({
-  plugins: [
-    vue(),
-    vueDevTools()
-  ],
+  plugins: [vue(), vueDevTools()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
-  build: {
-    sourcemap: false, // ❌ ما تعملش رفع للـ sourcemaps
-    minify: 'terser', // ✅ كود مضغوط وصعب يتفهم
-    terserOptions: {
-      compress: {
-        drop_console: true, // يشيل console.log من الكود النهائي
-        drop_debugger: true // يشيل debugger statements
+
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5000',
+        changeOrigin: true
       }
     }
-  }
-})
-*/
-
-
-
-import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
-import vueDevTools from 'vite-plugin-vue-devtools'
-
-export default defineConfig({
-  plugins: [
-    vue(),
-    vueDevTools()
-  ],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
-    }
   },
+
   build: {
-    sourcemap: false,
-    minify: 'terser',
+    sourcemap: false, // do not publish source maps
+    minify: 'terser', // compressed code (needs: npm i -D terser)
     terserOptions: {
       compress: {
-        drop_console: true,
+        drop_console: true, // removes console.log from the final code
         drop_debugger: true
       }
     }

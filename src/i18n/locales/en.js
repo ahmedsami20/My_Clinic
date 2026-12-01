@@ -259,7 +259,15 @@ export default {
     patientDetails: 'Patient Details',
     patientInfo: 'Patient Information',
     appointmentInfo: 'Appointment Information',
-    patientNotes: 'Patient Notes'
+    patientNotes: 'Patient Notes',
+
+    pendingApproval: 'Your profile is under review. Patients cannot see it or book with you until the admin approves it.',
+    
+    errors: {
+      INVALID_TRANSITION: 'The status of this appointment cannot be changed',
+      TOO_EARLY: 'The result cannot be recorded before the appointment day',
+      NOT_FOUND: 'Appointment not found'
+    }
   },
 
   // Status
@@ -347,11 +355,25 @@ export default {
     loginToBookNotice: 'Please log in or create a patient account to book an appointment',
     patientsOnly: 'Booking is available for patient accounts only',
 
+    sessionExpired: 'Your session expired, please log in again',
+    passwordTooLong: 'The password is too long',
+
+    adminLogin: 'Admin Login',
+
     errors: {
       INVALID_CREDENTIALS: 'Incorrect email or password',
       EMAIL_EXISTS: 'This email is already registered',
       INVALID_ROLE: 'Invalid account type',
-      REQUEST_FAILED: 'Something went wrong, please try again'
+      REQUEST_FAILED: 'Something went wrong, please try again',
+
+      NETWORK_ERROR: 'Cannot reach the server, check your connection and try again',
+      TIMEOUT: 'The request took too long, please try again',
+      VALIDATION_ERROR: 'Some data is not valid, please check the fields and try again',
+      RATE_LIMITED: 'Too many attempts, please wait a moment and try again',
+      NOT_FOUND: 'The requested item was not found',
+      FORBIDDEN: 'You are not allowed to do this',
+      UNAUTHORIZED: 'You need to log in',
+      INTERNAL_ERROR: 'A server error occurred, please try later',
     }
   },
 
@@ -379,7 +401,8 @@ export default {
       price: 'Consultation fee (EGP)',
       slots: 'Available time slots',
       slotsHint: 'Separate slots with commas, e.g. 09:00, 10:30, 02:00',
-      image: 'Doctor image URL (optional)'
+      image: 'Doctor image URL (optional)',
+      license: 'License number'
     },
     savedCreate: 'Doctor added successfully',
     savedEdit: 'Changes saved',
@@ -387,6 +410,11 @@ export default {
     deleted: 'Doctor deleted',
     confirmDeleteTitle: 'Confirm deletion',
     confirmDelete: 'Are you sure you want to delete {name}? This cannot be undone.',
+
+    hasAppointments: 'This doctor has {count} upcoming appointment(s). Deleting will cancel them and delete the doctor account.',
+    deleteAndCancel: 'Delete and cancel appointments',
+    deletedCancelled: 'Doctor deleted and {count} appointment(s) cancelled',
+
     errors: {
       NOT_FOUND: 'Doctor not found',
       BAD_SLOTS: 'Invalid time format, use 09:00',

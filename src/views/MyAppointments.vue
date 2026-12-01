@@ -254,7 +254,7 @@
     </template>
 
     <!-- Appointment Details Modal -->
-    <div v-if="showDetailsModal" class="modal fade show appointment-details-modal" style="display: block;" tabindex="-1">
+    <div v-if="showDetailsModal" class="modal fade show" style="display: block;" tabindex="-1">
       <div class="modal-dialog modal-lg">
         <div class="modal-content">
           <div class="modal-header">
@@ -440,7 +440,8 @@ export default {
     },
     errorText(error) {
       const key = `myAppointments.errors.${error.code}`
-      return this.$te(key) ? this.$t(key) : this.$t('auth.errors.REQUEST_FAILED')
+      const common = `auth.errors.${error.code}`
+      return this.$te(key) ? this.$t(key) : this.$te(common) ? this.$t(common) : this.$t('auth.errors.REQUEST_FAILED')
     },
 
     // ---------- edit ----------
@@ -568,28 +569,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-.appointment-details-modal .modal-body {
-  line-height: 1.8 !important;
-  font-family: 'Cairo', sans-serif;
-}
-
-.appointment-details-modal .modal-body h4,
-.appointment-details-modal .modal-body p,
-.appointment-details-modal .modal-body strong,
-.appointment-details-modal .modal-body td,
-.appointment-details-modal .modal-body span {
-  line-height: 1.8 !important;
-  letter-spacing: normal !important;
-  word-spacing: normal !important;
-  font-stretch: normal !important;
-  writing-mode: horizontal-tb !important;
-  transform: none !important;
-}
-
-.appointment-details-modal .modal-body td {
-  vertical-align: top;
-  padding: 8px;
-}
-</style>

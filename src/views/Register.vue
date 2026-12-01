@@ -175,7 +175,8 @@ export default {
       else if (!/^01[0-9]{9}$/.test(this.form.phone.replace(/\s/g, ''))) e.phone = this.$t('validation.phone')
 
       if (!this.form.password) e.password = req
-      else if (this.form.password.length < 6) e.password = this.$t('validation.minLength', { min: 6 })
+      else if (this.form.password.length < 8) e.password = this.$t('validation.minLength', { min: 8 })
+      else if (new TextEncoder().encode(this.form.password).length > 72) e.password = this.$t('auth.passwordTooLong')
 
       if (!this.form.confirmPassword) e.confirmPassword = req
       else if (this.form.confirmPassword !== this.form.password) e.confirmPassword = this.$t('auth.passwordMismatch')

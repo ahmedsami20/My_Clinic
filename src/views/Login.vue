@@ -9,6 +9,9 @@
             <p class="text-muted">{{ adminMode ? $t('auth.adminLoginSubtitle') : $t('auth.loginSubtitle') }}</p>
           </div>
 
+          <div v-if="$route.query.reason === 'expired'" class="alert alert-warning">
+            <i class="fas fa-clock" :class="$i18n.locale === 'ar' ? 'ms-2' : 'me-2'"></i>{{ $t('auth.sessionExpired') }}
+          </div>
           <div v-if="$route.query.reason === 'book'" class="alert alert-info">
             <i class="fas fa-info-circle" :class="$i18n.locale === 'ar' ? 'ms-2' : 'me-2'"></i>{{ $t('auth.loginToBookNotice') }}
           </div>
@@ -87,7 +90,7 @@
             </router-link>
           </div>
 
-          <!-- Development-only demo accounts (removed automatically in production builds) -->
+          <!-- Development-only demo accounts (removed automatically in production builds) 
           <div v-if="isDev" class="mt-4 p-3 bg-light rounded">
             <h6 class="text-muted mb-2">{{ $t('auth.devAccounts') }}</h6>
             <div class="d-flex flex-wrap gap-2">
@@ -103,7 +106,7 @@
                 </button>
               </template>
             </div>
-          </div>
+          </div> -->
         </div>
       </div>
     </div>

@@ -5,18 +5,16 @@
  *   set TEST_MONGODB_URI=mongodb://127.0.0.1:27017/clinic_test      (Windows cmd)
  *   npm test
  *
- * The database name must end with "_test" so this can never wipe your real data.
+ * The database name must end with "_test" so this can never wipe your real data (see helpers.js).
  */
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import mongoose from 'mongoose'
 import jwt from 'jsonwebtoken'
 
-const uri = process.env.TEST_MONGODB_URI
-if (!uri || !/_test(\?|$)/.test(uri.split('/').pop())) {
-  console.error('Set TEST_MONGODB_URI to a database whose name ends with "_test" (e.g. mongodb://127.0.0.1:27017/clinic_test)')
-  process.exit(1)
-}
+import { testDbUri } from './helpers.js'
+
+const uri = testDbUri('auth')
 const JWT_SECRET = 'test-secret-test-secret-test-secret-123456'
 process.env.MONGODB_URI = uri
 process.env.JWT_SECRET = JWT_SECRET

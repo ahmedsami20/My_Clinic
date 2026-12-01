@@ -1,5 +1,13 @@
 <template>
   <div class="container py-4">
+    <!-- Not visible to patients until the admin approves the profile -->
+    <div v-if="doctorData?.doctorStatus === 'pending'" class="alert alert-warning">
+      <i class="fas fa-hourglass-half me-2"></i>{{ $t('doctorDashboard.pendingApproval') }}
+    </div>
+    <div v-if="loadError" class="alert alert-danger">
+      <i class="fas fa-exclamation-circle me-2"></i>{{ loadError }}
+    </div>
+
     <!-- Header -->
     <div class="row mb-4">
       <div class="col-12">
@@ -359,6 +367,7 @@
 <script>
 import { useLanguage } from '@/composables/useLanguage'
 import { useAuth } from '@/stores/auth'
+import { getDoctorAppointments, updateAppointmentStatus } from '@/services/appointmentsService'
 
 export default {
   name: 'DoctorDashboard',
@@ -377,6 +386,7 @@ export default {
       doctorData: null,
       activeTab: 'today',
       allAppointments: [],
+      loadError: '',
       showPatientModal: false,
       selectedPatient: null,
       profileData: {
@@ -390,7 +400,8 @@ export default {
   },
   computed: {
     todayAppointments() {
-      const today = new Date().toISOString().split('T')[0]
+      // "today" in Egypt, the same day the server uses to decide whether a visit can be recorded
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date())
       return this.allAppointments.filter(apt => apt.date === today)
         .sort((a, b) => a.time.localeCompare(b.time))
     },
@@ -427,10 +438,27 @@ export default {
         address: user.address || ''
       }
     },
-    loadData() {
-      // Load all appointments for this doctor
-      const appointments = JSON.parse(localStorage.getItem('appointments') || '[]')
-      this.allAppointments = appointments.filter(apt => apt.doctorId === this.doctorData?.id)
+    errorText(error) {
+      const key = `doctorDashboard.errors.${error.code}`
+      const common = `auth.errors.${error.code}`
+      return this.$te(key) ? this.$t(key) : this.$te(common) ? this.$t(common) : this.$t('auth.errors.REQUEST_FAILED')
+    },
+    async loadData() {
+      // The server returns only THIS doctor's appointments
+      this.loadError = ''
+      try {
+        this.allAppointments = await getDoctorAppointments()
+      } catch (error) {
+        this.loadError = this.errorText(error)
+      }
+    },
+    async setStatus(appointment, status) {
+      try {
+        await updateAppointmentStatus(appointment.id, status)
+      } catch (error) {
+        alert(this.errorText(error))
+      }
+      await this.loadData()
     },
     logout() {
       this.auth.logout()
@@ -445,22 +473,10 @@ export default {
       this.selectedPatient = null
     },
     markComplete(appointment) {
-      const appointments = JSON.parse(localStorage.getItem('appointments') || '[]')
-      const index = appointments.findIndex(apt => apt.id === appointment.id)
-      if (index !== -1) {
-        appointments[index].status = 'مكتمل'
-        localStorage.setItem('appointments', JSON.stringify(appointments))
-        this.loadData()
-      }
+      return this.setStatus(appointment, 'مكتمل')
     },
     markNoShow(appointment) {
-      const appointments = JSON.parse(localStorage.getItem('appointments') || '[]')
-      const index = appointments.findIndex(apt => apt.id === appointment.id)
-      if (index !== -1) {
-        appointments[index].status = 'لم يحضر'
-        localStorage.setItem('appointments', JSON.stringify(appointments))
-        this.loadData()
-      }
+      return this.setStatus(appointment, 'لم يحضر')
     },
     async updateProfile() {
       try {
@@ -468,7 +484,7 @@ export default {
         this.doctorData = { ...updated }
         alert(this.$t('doctorDashboard.profileUpdated'))
       } catch (error) {
-        alert(this.$t('auth.errors.REQUEST_FAILED'))
+        alert(this.errorText(error))
       }
     }
   }
