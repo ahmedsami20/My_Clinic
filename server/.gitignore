@@ -5,3 +5,7 @@ server/node_modules/
 server/.env
 
 dist/
+
+node_modules
+.env
+storage

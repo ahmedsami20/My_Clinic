@@ -96,3 +96,13 @@ export const deleteDoctor = asyncHandler(async (req, res) => {
 
   res.json({ deleted: true, cancelledAppointments: cancelled, accountDeleted })
 })
+
+
+export const getMyDoctorProfile = asyncHandler(async (req, res) => {
+  const doctor = await Doctor.findOne({ user: req.user._id })
+    .select('name nameEn specialty location locationEn yearsExperience price rating ratingCount availableSlots phone email image status')
+
+  if (!doctor) throw notFound()
+
+  res.json(doctor)
+})

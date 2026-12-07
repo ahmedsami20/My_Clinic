@@ -1,4 +1,5 @@
 import rateLimit from 'express-rate-limit'
+import { config } from '../config/env.js'
 
 const tooMany = (req, res) => res.status(429).json({ code: 'RATE_LIMITED', message: 'Too many attempts, try again later' })
 
@@ -17,6 +18,32 @@ export const bookingLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 30,
   keyGenerator: (req) => String(req.user?._id ?? 'anonymous'),
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: tooMany
+})
+
+// Limits uploads of medical files: 60 per logged-in doctor per hour (must run AFTER authenticate).
+export const uploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  keyGenerator: (req) => String(req.user?._id ?? 'anonymous'),
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: tooMany
+})
+
+// Password reset: asking for an e-mail (per IP) and using a link (per IP). The numbers are read on every request.
+export const forgotLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: () => config.forgotIpLimitPerHour,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: tooMany
+})
+export const resetLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: () => config.resetIpLimitPerHour,
   standardHeaders: true,
   legacyHeaders: false,
   handler: tooMany

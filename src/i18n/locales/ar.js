@@ -40,6 +40,7 @@ export default {
   // Home Page
   home: {
     welcome: 'مرحباً بك في عيادتي',
+    searchButton: 'بحث',
     subtitle: 'احجز موعدك مع أفضل الأطباء في مصر بكل سهولة',
     searchPlaceholder: 'ابحث عن طبيب أو تخصص...',
     features: {
@@ -62,7 +63,24 @@ export default {
       appointments: 'موعد تم حجزه',
       patients: 'مريض راضي',
       specialties: 'تخصص طبي'
-    }
+    },
+
+    searchAllOf: 'كل أطباء تخصص {specialty}',
+    searchNoResults: 'لا توجد نتائج مطابقة، جرّب اسم الطبيب أو التخصص',
+    searchViewAll: 'عرض كل النتائج ({count})',
+  },
+
+  rating: {
+    none: 'لا توجد تقييمات بعد',
+    rate: 'قيّم الطبيب',
+    editMine: 'تعديل تقييمك',
+    yourRating: 'تقييمك',
+    modalTitle: 'قيّم زيارتك مع {doctor}',
+    pick: 'اختر عدد النجوم',
+    commentPlaceholder: 'اكتب رأيك في الزيارة (اختياري)',
+    saved: 'شكرًا لك، تم حفظ تقييمك',
+    remove: 'حذف التقييم',
+    removed: 'تم حذف تقييمك'
   },
 
   // Doctors Page
@@ -132,7 +150,8 @@ export default {
     NOT_DELETABLE: 'لا يمكن حذف هذا الموعد',
     NOT_FOUND: 'الموعد غير موجود',
     FORBIDDEN: 'ليس لديك صلاحية لهذا الإجراء',
-    UNAUTHORIZED: 'انتهت الجلسة، سجّل الدخول من جديد'
+    UNAUTHORIZED: 'انتهت الجلسة، سجّل الدخول من جديد',
+    NOT_RATEABLE: 'لا يمكن تقييم هذا الموعد قبل إتمام الكشف'
   },
 
   deleteConfirm: {
@@ -361,6 +380,28 @@ export default {
 
     adminLogin: 'دخول المسؤول',
 
+    adminLoginTitle: 'تسجيل دخول المسؤول',
+    adminLoginSubtitle: 'سجّل الدخول للوصول إلى لوحة تحكم المسؤول',
+    backToLogin: 'العودة إلى تسجيل الدخول',
+    adminPanel: 'لوحة تحكم المسؤول',
+
+    forgotLink: 'نسيت كلمة السر؟',
+    forgotTitle: 'نسيت كلمة السر',
+    forgotSubtitle: 'اكتب بريدك الإلكتروني وسنرسل لك رابطًا لاختيار كلمة سر جديدة',
+    forgotSend: 'إرسال رابط الاستعادة',
+    forgotAgain: 'إرسال الرابط مرة أخرى',
+    forgotSending: 'جارٍ الإرسال...',
+    forgotWait: 'يمكنك الإرسال مرة أخرى بعد {seconds} ثانية',
+    forgotSent: 'سيصلك رابط الاستعادة خلال دقائق، وهو صالح لمدة 30 دقيقة.',
+    forgotSpam: 'لم تجد الرسالة؟ افحص مجلد الرسائل غير الهامة (Spam).',
+    resetTitle: 'كلمة سر جديدة',
+    resetSubtitle: 'اختر كلمة سر جديدة (8 أحرف على الأقل).',
+    newPassword: 'كلمة السر الجديدة',
+    resetSave: 'حفظ كلمة السر',
+    resetSaving: 'جارٍ الحفظ...',
+    resetAskAgain: 'اطلب رابطًا جديدًا',
+    passwordChanged: 'تم تغيير كلمة السر. سجّل الدخول بكلمة السر الجديدة.',
+
     errors: {
       INVALID_CREDENTIALS: 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
       EMAIL_EXISTS: 'هذا البريد الإلكتروني مسجل بالفعل',
@@ -373,7 +414,8 @@ export default {
       NOT_FOUND: 'العنصر المطلوب غير موجود',
       FORBIDDEN: 'ليس لديك صلاحية لهذا الإجراء',
       UNAUTHORIZED: 'يجب تسجيل الدخول',
-      INTERNAL_ERROR: 'حدث خطأ في الخادم، حاول لاحقًا'
+      INTERNAL_ERROR: 'حدث خطأ في الخادم، حاول لاحقًا',
+      INVALID_RESET_TOKEN: 'الرابط غير صالح أو انتهت صلاحيته أو استُخدم من قبل. اطلب رابطًا جديدًا.'
     }
   },
 
@@ -452,6 +494,99 @@ export default {
       noDoctors: 'قد يناسبك تخصص «{specialty}»، لكن لا يوجد أطباء متاحون في هذا التخصص حاليًا.',
       askSpecialty: 'بكل سرور! ما التخصص أو الأعراض التي تبحث عنها؟ مثل: أسنان، عيون، قلب، جلدية، عظام، أطفال.',
       demo: 'المساعد الذكي غير مفعّل حاليًا (وضع تجريبي). يمكنني مساعدتك في اختيار التخصص والطبيب، اكتب مثلًا: «أريد طبيب أسنان».'
+    }
+  },
+
+  // كائن جديد على مستوى الملف في ar.js (بجانب home و rating ...)
+  records: {
+    nav: 'السجلات الطبية',
+    title: 'السجل الطبي',
+    titlePatient: 'سجلاتي الطبية',
+    titleDoctor: 'سجلات مرضاي',
+    subtitleDoctor: 'ملفات الحالات التي كتبتها لمرضاك',
+    privateNotice: 'هذا السجل خاص بك، ولا يراه إلا أنت وطبيبك المعالج.',
+    privateNoticeDoctor: 'هذا السجل خاص: لا يراه إلا المريض وأنت كطبيب معالج.',
+    filter: 'بحث في السجلات...',
+    emptyPatient: 'لا توجد سجلات طبية بعد. يكتب الطبيب سجلًا لحالتك بعد إتمام الكشف.',
+    emptyDoctor: 'لا توجد سجلات بعد. افتح كشفًا مكتملًا من لوحة التحكم واكتب سجله.',
+    lastVisit: 'آخر زيارة',
+    backToList: 'العودة إلى السجلات',
+    backToDashboard: 'العودة للوحة التحكم',
+    open: 'السجل الطبي',
+    write: 'كتابة السجل',
+    newTitle: 'سجل طبي جديد',
+    modeNew: 'ملف حالة جديد',
+    modeFollow: 'متابعة داخل ملف قائم لهذا المريض',
+    create: 'إنشاء السجل',
+    addFollowUp: 'إضافة متابعة',
+    diagnosis: 'مختصر التشخيص',
+    diagnosisHint: 'اكتب ملخصًا قصيرًا لحالة المريض.',
+    bloodType: 'فصيلة الدم',
+    bloodUnknown: 'غير معروفة',
+    chronic: 'الأمراض المزمنة',
+    chronicPlaceholder: 'اكتب المرض واضغط Enter',
+    visitNote: 'ملاحظات الزيارة',
+    patient: 'المريض',
+    doctor: 'الطبيب',
+    createdAt: 'أُنشئ في',
+    updatedAt: 'آخر تعديل',
+    writtenAt: 'كُتب في',
+    summary: 'ملخص الحالة',
+    none: 'لا يوجد',
+    visits: 'الزيارات والمتابعات',
+    firstVisit: 'الزيارة الأولى',
+    followUp: 'متابعة',
+    firstVisitHint: 'لا يمكن حذف الزيارة الأولى، احذف السجل كاملًا بدلًا منها',
+    noNote: 'بدون ملاحظات',
+    linkAppointment: 'ربط بموعد مكتمل',
+    noAppointment: 'بدون موعد (اتصال أو متابعة عن بُعد)',
+    visitDate: 'تاريخ الزيارة',
+    uploadFile: 'رفع ملف',
+    category: 'النوع',
+    description: 'وصف (اختياري)',
+    attachTo: 'مرتبط بزيارة',
+    general: 'عام (غير مرتبط بزيارة)',
+    generalFiles: 'مرفقات عامة',
+    deleteRecord: 'حذف السجل',
+    saved: 'تم الحفظ',
+    deleted: 'تم الحذف',
+    confirmTitle: 'تأكيد الحذف',
+    confirm: {
+      record: 'سيُحذف السجل بكل زياراته ومرفقاته نهائيًا. هل أنت متأكد؟',
+      entry: 'ستُحذف هذه الزيارة والملفات المرتبطة بها نهائيًا. هل أنت متأكد؟',
+      file: 'سيُحذف هذا الملف نهائيًا. هل أنت متأكد؟'
+    },
+    statuses: { open: 'جارٍ', follow_up: 'تحت المتابعة', closed: 'مغلق' },
+    categories: { prescription: 'روشتة', lab: 'تحاليل', radiology: 'أشعة', other: 'أخرى' },
+    file: {
+      view: 'عرض',
+      download: 'تنزيل',
+      downloadFailed: 'تعذر تنزيل الملف',
+      choose: 'اختر الملف',
+      allowed: 'صور JPG وPNG وWebP أو PDF حتى {mb} ميجابايت',
+      upload: 'رفع',
+      uploaded: 'تم رفع الملف',
+      errors: {
+        noFile: 'اختر ملفًا أولًا',
+        empty: 'الملف فارغ',
+        tooLarge: 'الملف أكبر من {mb} ميجابايت',
+        badType: 'النوع غير مدعوم. المسموح: صور JPG وPNG وWebP وملفات PDF'
+      }
+    },
+    errors: {
+      NOT_FOUND: 'السجل أو العنصر غير موجود',
+      NOT_COMPLETED: 'يجب تسجيل الكشف «مكتمل» أولًا',
+      RECORD_EXISTS: 'هذه الزيارة لها سجل طبي بالفعل',
+      CANNOT_DELETE_FIRST_VISIT: 'لا يمكن حذف الزيارة الأولى، احذف السجل كاملًا بدلًا منها',
+      FILE_TOO_LARGE: 'الملف أكبر من الحد المسموح',
+      UNSUPPORTED_FILE_TYPE: 'نوع الملف غير مدعوم. المسموح: صور JPG وPNG وWebP وملفات PDF',
+      FILE_REQUIRED: 'اختر ملفًا أولًا',
+      TOO_MANY_FILES: 'وصل السجل إلى الحد الأقصى من الملفات',
+      BAD_UPLOAD: 'تعذرت قراءة الملف المرفوع، حاول مرة أخرى',
+      FILE_MISSING: 'الملف لم يعد موجودًا على الخادم',
+      CONFLICT: 'تم تعديل السجل من جهة أخرى، أعد تحميل الصفحة وحاول مرة أخرى',
+      VALIDATION_ERROR: 'بعض البيانات غير صحيحة، راجع الحقول',
+      FORBIDDEN: 'ليس لديك صلاحية لهذا الإجراء'
     }
   }
 }

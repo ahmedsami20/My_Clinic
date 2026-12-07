@@ -497,3 +497,26 @@ body {
 .time-slot.unavailable:hover {
   transform: none;
 }
+
+
+
+/* Doctor Dashboard - Dark Mode Fix */
+.dark-mode .doctor-card .text-muted {
+  color: #cbd5e1 !important;
+}
+
+/* Dashboard Tabs */
+.dark-mode .doctor-card .nav-tabs .nav-link:not(.active) {
+  color: #e2e8f0 !important;
+  background: transparent !important;
+}
+
+.dark-mode .doctor-card .nav-tabs .nav-link.active {
+  color: #ffffff !important;
+}
+
+/* Dashboard Section Headings */
+.dark-mode .doctor-card h5,
+.dark-mode .doctor-card h6 {
+  color: #f1f5f9 !important;
+}

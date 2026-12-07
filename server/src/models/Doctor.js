@@ -27,7 +27,9 @@ const doctorSchema = new mongoose.Schema(
 
     yearsExperience: { type: Number, min: 0, max: 60, default: 0 },
     price: { type: Number, required: true, min: 1, max: 100000 },
+    // Both are COMPUTED from the patients' ratings (see services/ratings.js), never typed by hand.
     rating: { type: Number, min: 0, max: 5, default: 0 },
+    ratingCount: { type: Number, min: 0, default: 0 },
 
     availableSlots: {
       type: [String],
@@ -54,8 +56,18 @@ const doctorSchema = new mongoose.Schema(
     image: {
       type: String,
       trim: true,
-      maxlength: 500,
-      validate: { validator: (v) => !v || /^https?:\/\//i.test(v), message: 'Image must be an http(s) URL' }
+      maxlength: 5 * 1024 * 1024,
+      validate: {
+        validator: (v) => {
+          if (!v) return true
+          
+          return (
+            /^https?:\/\//i.test(v) ||
+            /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(v)
+          )
+        },
+        message: 'Image must be an http(s) URL or a valid Base64 image'
+      }
     },
 
     // New self-registered doctors are 'pending' until the admin approves them.
@@ -68,7 +80,7 @@ const doctorSchema = new mongoose.Schema(
 doctorSchema.index({ status: 1, specialty: 1 })
 
 // What public endpoints may return (no license number, no account link, no internal status).
-export const PUBLIC_DOCTOR_FIELDS = 'name nameEn specialty location locationEn yearsExperience price rating availableSlots phone email image status'
+export const PUBLIC_DOCTOR_FIELDS = 'name nameEn specialty location locationEn yearsExperience price rating ratingCount availableSlots phone email image status'
 
 cleanJSON(doctorSchema, { rename: { user: 'userId' } })
 

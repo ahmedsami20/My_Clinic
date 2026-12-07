@@ -1,4 +1,3 @@
-
 import { Router } from 'express'
 import rateLimit from 'express-rate-limit'
 import { config } from './config/env.js'
@@ -8,7 +7,7 @@ import { getActiveDoctors } from './doctors.js'
 
 const router = Router()
 
-const getGeminiReply = async (messages, doctors, locale) => {
+/* const getGeminiReply = async (messages, doctors, locale) => {
   if (!config.geminiKey) {
     throw new Error('GEMINI_API_KEY is not set')
   }
@@ -35,7 +34,7 @@ const getGeminiReply = async (messages, doctors, locale) => {
           maxOutputTokens: 500
         }
       }),
-      signal: AbortSignal.timeout(15000)
+      signal: AbortSignal.timeout(10000)
     }
   )
 
@@ -62,7 +61,78 @@ const getGeminiReply = async (messages, doctors, locale) => {
   return (data.candidates?.[0]?.content?.parts || [])
     .map((part) => part.text || '')
     .join('\n')
+}*/
+
+
+
+const getGeminiReply = async (messages, doctors, locale) => {
+  if (!config.geminiKey) {
+    throw new Error('GEMINI_API_KEY is not set')
+  }
+
+  const models = [
+    config.chatModel,
+    config.chatFallbackModel
+  ].filter((model, index, list) =>
+    model && list.indexOf(model) === index
+  )
+
+  let lastError
+
+  for (const modelName of models) {
+    const model = encodeURIComponent(modelName)
+
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': config.geminiKey
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: buildSystemPrompt(doctors, locale) }]
+            },
+            contents: messages.map((message) => ({
+              role: message.role === 'assistant' ? 'model' : 'user',
+              parts: [{ text: message.content }]
+            })),
+            generationConfig: {
+              maxOutputTokens: 300
+            }
+          }),
+          signal: AbortSignal.timeout(10000)
+        }
+      )
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        const error = new Error(
+          errorData.error?.message || `Gemini API ${response.status}`
+        )
+        error.status = response.status
+        throw error
+      }
+
+      const data = await response.json()
+
+      return (data.candidates?.[0]?.content?.parts || [])
+        .map((part) => part.text || '')
+        .join('\n')
+    } catch (error) {
+      lastError = error
+
+      console.warn(
+        `Gemini model failed: ${modelName} (${error.status || error.name})`
+      )
+    }
+  }
+
+  throw lastError || new Error('All Gemini models failed')
 }
+
 
 const compactDoctor = (d) => ({
   id: String(d.id),

@@ -1,5 +1,5 @@
 import mongoose from 'mongoose'
-import { Appointment, Doctor } from '../models/index.js'
+import { Appointment, Doctor, Rating } from '../models/index.js'
 import { AppError } from '../utils/AppError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import { generateBookingId } from '../utils/bookingId.js'
@@ -11,6 +11,8 @@ import {
   canModifyAppointment,
   canDeleteAppointment
 } from '../services/appointmentRules.js'
+import { recordIdsByAppointment } from '../services/recordViews.js'
+import { notifyAppointment } from '../services/appointmentEmails.js'
 import { DOCTOR_STATUS, SLOT_HOLDING_STATUSES, APPOINTMENT_STATUS } from '../constants.js'
 
 const slotTaken = () => new AppError(409, 'SLOT_TAKEN', 'This time slot was just booked')
@@ -52,6 +54,7 @@ export const createAppointment = asyncHandler(async (req, res) => {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const appointment = await Appointment.create({ ...data, bookingId: generateBookingId() })
+      notifyAppointment(appointment, 'confirmed') // e-mail in the background: the booking never waits for it
       return res.status(201).json(appointment)
     } catch (error) {
       if (isBookingIdClash(error)) continue // astronomically rare: draw another code
@@ -66,7 +69,22 @@ export const createAppointment = asyncHandler(async (req, res) => {
 /** GET /api/appointments/mine  (patients only): the logged-in patient's own appointments, newest date first */
 export const getMyAppointments = asyncHandler(async (req, res) => {
   const list = await Appointment.find({ patient: req.user._id }).sort({ date: -1, time: -1, createdAt: -1 }).limit(500)
-  res.json(list)
+
+  // attach the patient's own rating (or null) so the page can show "rate" or "edit your rating"
+  const ratings = await Rating.find({ appointment: mongoose.trusted({ $in: list.map((a) => a._id) }) })
+  const byAppointment = new Map(ratings.map((r) => [String(r.appointment), r]))
+  // and the id of the medical record written about each visit (null if none), to open it from the page
+  const recordIds = await recordIdsByAppointment(list.map((a) => a._id), { patient: req.user._id })
+  res.json(
+    list.map((a) => {
+      const r = byAppointment.get(String(a._id))
+      return {
+        ...a.toJSON(),
+        myRating: r ? { rating: r.rating, comment: r.comment, updatedAt: r.updatedAt } : null,
+        recordId: recordIds.get(String(a._id)) ?? null
+      }
+    })
+  )
 })
 
 /** GET /api/doctors/:id/booked-slots?date=YYYY-MM-DD  (public): ['09:00', '10:30'] */
@@ -117,13 +135,19 @@ export const updateAppointment = asyncHandler(async (req, res) => {
     if (await isSlotTaken(appointment.doctor, date, time, appointment._id)) throw slotTaken()
   }
 
+  const moved = date !== appointment.date || time !== appointment.time
   appointment.set(changes) // only whitelisted, validated fields are in the body
+  if (moved) {
+    appointment.reminderSentAt = undefined // a new day or time needs a new reminder
+    appointment.reminderAttempts = 0
+  }
   try {
     await appointment.save()
   } catch (error) {
     if (error.code === 11000) throw slotTaken() // lost a simultaneous race for the new slot
     throw error
   }
+  if (moved) notifyAppointment(appointment, 'updated')
   res.json(appointment)
 })
 
@@ -144,7 +168,9 @@ const profileOf = (user) => Doctor.findOne({ user: user._id }).select('_id')
 export const getDoctorAppointments = asyncHandler(async (req, res) => {
   const doctor = await profileOf(req.user)
   if (!doctor) return res.json([])
-  res.json(await Appointment.find({ doctor: doctor._id }).sort({ date: -1, time: -1 }).limit(1000))
+  const list = await Appointment.find({ doctor: doctor._id }).sort({ date: -1, time: -1 }).limit(1000)
+  const recordIds = await recordIdsByAppointment(list.map((a) => a._id), { doctor: doctor._id }) // "open / write the record"
+  res.json(list.map((a) => ({ ...a.toJSON(), recordId: recordIds.get(String(a._id)) ?? null })))
 })
 
 /**

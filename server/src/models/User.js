@@ -21,11 +21,13 @@ const userSchema = new mongoose.Schema(
     phone: { type: String, required: true, trim: true, match: [EG_MOBILE_REGEX, 'Invalid phone'] },
     // bcrypt hash only. `select: false` => never returned unless a query asks for it explicitly (login).
     passwordHash: { type: String, required: true, select: false },
-    role: { type: String, enum: ROLES, default: 'patient', index: true }
+    role: { type: String, enum: ROLES, default: 'patient', index: true },
+    // set when the password is reset: login tokens issued BEFORE this moment stop working (see middleware/auth.js)
+    passwordChangedAt: { type: Date }
   },
   { timestamps: true }
 )
 
-cleanJSON(userSchema, { hide: ['passwordHash'] })
+cleanJSON(userSchema, { hide: ['passwordHash', 'passwordChangedAt'] })
 
 export const User = mongoose.model('User', userSchema)

@@ -23,7 +23,7 @@ const appointmentSchema = new mongoose.Schema(
     doctorName: { type: String, required: true, maxlength: 100 },
     doctorSpecialty: { type: String, required: true, maxlength: 50 },
     doctorLocation: { type: String, default: '', maxlength: 150 },
-    doctorImage: { type: String, default: '', maxlength: 500 },
+    doctorImage: { type: String, default: '', maxlength: 5 * 1024 * 1024 },
 
     // contact details for this booking (editable by the patient)
     patientName: { type: String, required: true, trim: true, minlength: 3, maxlength: 100 },
@@ -35,6 +35,10 @@ const appointmentSchema = new mongoose.Schema(
     time: { type: String, required: true, match: [SLOT_REGEX, 'Invalid time (09:00)'] },
     notes: { type: String, trim: true, maxlength: 500, default: '' },
     locale: { type: String, enum: ['ar', 'en'], default: 'ar' },
+
+    // set by the reminder job (jobs/reminders.js): when the e-mail reminder was claimed, and how many times it was tried
+    reminderSentAt: { type: Date },
+    reminderAttempts: { type: Number, default: 0 },
 
     bookingId: { type: String, required: true, unique: true },
     status: { type: String, enum: Object.values(APPOINTMENT_STATUS), default: APPOINTMENT_STATUS.CONFIRMED }
@@ -51,6 +55,6 @@ appointmentSchema.index(
 // "My appointments"
 appointmentSchema.index({ patient: 1, date: -1 })
 
-cleanJSON(appointmentSchema, { rename: { doctor: 'doctorId', patient: 'patientId' } })
+cleanJSON(appointmentSchema, { rename: { doctor: 'doctorId', patient: 'patientId' }, hide: ['reminderSentAt', 'reminderAttempts'] })
 
 export const Appointment = mongoose.model('Appointment', appointmentSchema)

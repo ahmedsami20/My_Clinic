@@ -2,6 +2,8 @@ import { config } from './config/env.js' // must be first: loads and validates .
 import './models/index.js' // registers the models (User, Doctor, Appointment)
 import app from './app.js'
 import { connectDB, disconnectDB } from './config/db.js'
+import { startReminderJob, stopReminderJob } from './jobs/reminders.js'
+import { isConfigured } from './services/mailer.js'
 
 async function main() {
   await connectDB()
@@ -10,9 +12,15 @@ async function main() {
     console.log(`API listening on http://localhost:${config.port}/api (${config.env})`)
   })
 
+  startReminderJob()
+  if (!isConfigured()) {
+    console.warn('E-mail is NOT configured (SMTP_USER / SMTP_PASS / EMAIL_FROM): password reset and booking e-mails will not be sent.')
+  }
+
   // Graceful shutdown: stop accepting requests, close the DB, then exit.
   const shutdown = (signal) => {
     console.log(`${signal} received, shutting down...`)
+    stopReminderJob()
     server.close(async () => {
       await disconnectDB()
       process.exit(0)

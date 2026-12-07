@@ -1,7 +1,7 @@
 import mongoose from 'mongoose'
 import { Appointment } from '../models/index.js'
 import { AppError } from '../utils/AppError.js'
-import { todayString, addDays } from '../utils/dates.js'
+import { todayString, nowTimeString, addDays } from '../utils/dates.js'
 import { SLOT_HOLDING_STATUSES, APPOINTMENT_STATUS } from '../constants.js'
 
 export const MAX_DAYS_AHEAD = 365
@@ -10,10 +10,33 @@ export const MAX_DAYS_AHEAD = 365
 export const fieldError = (field, message) => new AppError(400, 'VALIDATION_ERROR', 'Invalid data', { [field]: message })
 
 /** A booking must be for a day after today (Egypt time) and at most a year ahead. */
-export function assertBookableDate(date) {
+export function assertBookableDate(date, time) {
   const today = todayString()
-  if (date <= today) throw fieldError('date', 'Date must be in the future')
-  if (date > addDays(today, MAX_DAYS_AHEAD)) throw fieldError('date', 'Date is too far ahead')
+
+  if (date < today) {
+    throw fieldError('date', 'Date must be in the future')
+  }
+
+  if (date > addDays(today, MAX_DAYS_AHEAD)) {
+    throw fieldError('date', 'Date is too far ahead')
+  }
+
+  /*if (date === today) {
+    const now = new Date()
+    const [hours, minutes] = time.split(':').map(Number)
+
+    const appointmentTime = new Date(now)
+    appointmentTime.setHours(hours, minutes, 0, 0)
+
+    if (appointmentTime <= now) {
+      throw fieldError('time', 'Appointment time must be in the future')
+    }
+  }*/
+
+  // If the appointment is today, its time must not have passed.
+  if (date === today && time <= nowTimeString()) {
+    throw fieldError('time', 'Appointment time must be in the future')
+  }
 }
 
 /**

@@ -9,6 +9,9 @@
             <p class="text-muted">{{ adminMode ? $t('auth.adminLoginSubtitle') : $t('auth.loginSubtitle') }}</p>
           </div>
 
+          <div v-if="$route.query.reason === 'reset'" class="alert alert-success">
+            <i class="fas fa-check-circle" :class="$i18n.locale === 'ar' ? 'ms-2' : 'me-2'"></i>{{ $t('auth.passwordChanged') }}
+          </div>
           <div v-if="$route.query.reason === 'expired'" class="alert alert-warning">
             <i class="fas fa-clock" :class="$i18n.locale === 'ar' ? 'ms-2' : 'me-2'"></i>{{ $t('auth.sessionExpired') }}
           </div>
@@ -54,9 +57,12 @@
               <div v-if="errors.password" class="invalid-feedback d-block">{{ errors.password }}</div>
             </div>
 
-            <div class="form-check mb-3">
-              <input class="form-check-input" type="checkbox" v-model="form.remember" id="remember">
-              <label class="form-check-label" for="remember">{{ $t('auth.rememberMe') }}</label>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" v-model="form.remember" id="remember">
+                <label class="form-check-label" for="remember">{{ $t('auth.rememberMe') }}</label>
+              </div>
+              <router-link to="/forgot-password" class="small text-decoration-none">{{ $t('auth.forgotLink') }}</router-link>
             </div>
 
             <div v-if="errorMessage" class="alert alert-danger">
@@ -89,24 +95,6 @@
               <i class="fas fa-arrow-right me-1"></i>{{ $t('auth.backToLogin') }}
             </router-link>
           </div>
-
-          <!-- Development-only demo accounts (removed automatically in production builds) 
-          <div v-if="isDev" class="mt-4 p-3 bg-light rounded">
-            <h6 class="text-muted mb-2">{{ $t('auth.devAccounts') }}</h6>
-            <div class="d-flex flex-wrap gap-2">
-              <button v-if="adminMode" type="button" class="btn btn-outline-secondary btn-sm" @click="fillDemo('admin@eyadaty.com', 'admin123')">
-                {{ $t('auth.demoAdmin') }}
-              </button>
-              <template v-else>
-                <button type="button" class="btn btn-outline-secondary btn-sm" @click="fillDemo('doctor@eyadaty.com', 'doctor123')">
-                  {{ $t('auth.demoDoctor') }}
-                </button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" @click="fillDemo('patient@eyadaty.com', 'patient123')">
-                  {{ $t('auth.demoPatient') }}
-                </button>
-              </template>
-            </div>
-          </div> -->
         </div>
       </div>
     </div>

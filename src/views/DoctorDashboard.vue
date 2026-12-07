@@ -1,5 +1,5 @@
 <template>
-  <div class="container py-4">
+  <div class="container py-4 doctor-dashboard">
     <!-- Not visible to patients until the admin approves the profile -->
     <div v-if="doctorData?.doctorStatus === 'pending'" class="alert alert-warning">
       <i class="fas fa-hourglass-half me-2"></i>{{ $t('doctorDashboard.pendingApproval') }}
@@ -11,7 +11,7 @@
     <!-- Header -->
     <div class="row mb-4">
       <div class="col-12">
-        <div class="d-flex justify-content-between align-items-center text-white">
+        <div class="dashboard-header d-flex justify-content-between align-items-center">
 
          <div>
   <h2>{{ $t('doctorDashboard.title') }}</h2>
@@ -74,8 +74,14 @@
             <div class="stat-icon bg-warning mb-3">
               <i class="fas fa-star"></i>
             </div>
-            <h3 class="mb-1">4.8</h3>
-            <p class="text-muted mb-0">{{ $t('doctorDashboard.stats.rating') }}</p>
+            <h3 class="mb-1">
+        {{ Number(doctorProfile?.rating ?? 0).toFixed(1) }}
+      </h3>
+
+      <p class="text-muted mb-0">
+        {{ $t('doctorDashboard.stats.rating') }}
+        ({{ doctorProfile?.ratingCount ?? 0 }})
+      </p>
           </div>
         </div>
       </div>
@@ -170,6 +176,11 @@
                             <li><a class="dropdown-item" href="#" @click="viewPatientDetails(appointment)">{{ $t('doctorDashboard.viewDetails') }}</a></li>
                             <li><a class="dropdown-item" href="#" @click="markComplete(appointment)">{{ $t('doctorDashboard.markComplete') }}</a></li>
                             <li><a class="dropdown-item" href="#" @click="markNoShow(appointment)">{{ $t('doctorDashboard.markNoShow') }}</a></li>
+                            <li v-if="appointment.status === 'مكتمل'">
+                              <router-link class="dropdown-item" :to="recordLink(appointment)">
+                                <i class="fas fa-notes-medical me-1"></i>{{ appointment.recordId ? $t('records.open') : $t('records.write') }}
+                              </router-link>
+                            </li>
                           </ul>
                         </div>
                       </div>
@@ -242,10 +253,13 @@
                           {{ getStatusTranslation(appointment.status) }}
                         </span>
                       </td>
-                      <td>
+                      <td class="text-nowrap">
                         <button class="btn btn-info btn-sm" @click="viewPatientDetails(appointment)">
                           <i class="fas fa-eye"></i>
                         </button>
+                        <router-link v-if="appointment.status === 'مكتمل'" :to="recordLink(appointment)" class="btn btn-sm ms-1" :class="appointment.recordId ? 'btn-success' : 'btn-outline-success'">
+                          <i class="fas fa-notes-medical me-1"></i>{{ appointment.recordId ? $t('records.open') : $t('records.write') }}
+                        </router-link>
                       </td>
                     </tr>
                   </tbody>
@@ -308,7 +322,7 @@
             <div class="row">
               <div class="col-md-6">
                 <h6 class="text-primary">{{ $t('doctorDashboard.patientInfo') }}</h6>
-                <table class="table table-borderless">
+                <table class="table table-borderless patient-details-table">
                   <tr>
                     <td><strong>{{ $t('common.name') }}:</strong></td>
                     <td>{{ selectedPatient.patientName }}</td>
@@ -325,7 +339,7 @@
               </div>
               <div class="col-md-6">
                 <h6 class="text-primary">{{ $t('doctorDashboard.appointmentInfo') }}</h6>
-                <table class="table table-borderless">
+                <table class="table table-borderless patient-details-table">
                   <tr>
                     <td><strong>{{ $t('common.date') }}:</strong></td>
                     <td>{{ formatDate(selectedPatient.date) }}</td>
@@ -368,6 +382,7 @@
 import { useLanguage } from '@/composables/useLanguage'
 import { useAuth } from '@/stores/auth'
 import { getDoctorAppointments, updateAppointmentStatus } from '@/services/appointmentsService'
+import { getMyDoctorProfile } from '@/services/doctorsService'
 
 export default {
   name: 'DoctorDashboard',
@@ -384,6 +399,7 @@ export default {
   data() {
     return {
       doctorData: null,
+      doctorProfile: null,
       activeTab: 'today',
       allAppointments: [],
       loadError: '',
@@ -451,6 +467,13 @@ export default {
       } catch (error) {
         this.loadError = this.errorText(error)
       }
+      try {
+        this.doctorProfile = await getMyDoctorProfile()
+      } catch (error) {
+        this.loadError = this.loadError
+        ? `${this.loadError} | ${this.errorText(error)}`
+        : this.errorText(error)
+      }
     },
     async setStatus(appointment, status) {
       try {
@@ -471,6 +494,12 @@ export default {
     closePatientModal() {
       this.showPatientModal = false
       this.selectedPatient = null
+    },
+    /** Opens the medical record of a completed visit, or the form that creates it. */
+    recordLink(appointment) {
+      return appointment.recordId
+        ? `/records/${appointment.recordId}`
+        : { path: '/records/new', query: { appointmentId: appointment.id } }
     },
     markComplete(appointment) {
       return this.setStatus(appointment, 'مكتمل')
@@ -552,7 +581,7 @@ export default {
   color: white;
 }
 
-.nav-tabs .nav-link {
+/*.nav-tabs .nav-link {
   color: #667eea;
   border: none;
   background: transparent;
@@ -571,5 +600,85 @@ export default {
 
 .dark-mode .patient-info h6 {
   color: #ecf0f1;
+}*/
+
+/* Patient Details Modal */
+.patient-details-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-bottom: 0;
 }
+
+.patient-details-table td {
+  padding: 10px 8px;
+  vertical-align: middle;
+  line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.patient-details-table td:first-child {
+  width: 45%;
+  white-space: nowrap;
+}
+
+.patient-details-table td:last-child {
+  width: 70%;
+  font-weight: 500;
+}
+
+.modal-body h6 {
+  line-height: 1.5;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+
+.modal-body .row {
+  row-gap: 20px;
+}
+
+@media (max-width: 576px) {
+  .patient-details-table td {
+    padding: 8px 4px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}
+
+/* Fix Dashboard Text Colors */
+
+.doctor-dashboard .nav-tabs .nav-link {
+  color: #343a40 !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.doctor-dashboard .nav-tabs .nav-link.active {
+  color: #fff !important;
+  background: linear-gradient(45deg, #667eea, #764ba2) !important;
+}
+
+/* Dark Mode */
+:global(.dark-mode) .doctor-dashboard .nav-tabs .nav-link {
+  color: #ecf0f1 !important;
+  background: transparent !important;
+}
+
+:global(.dark-mode) .doctor-dashboard .nav-tabs .nav-link.active {
+  color: #fff !important;
+  background: linear-gradient(45deg, #667eea, #764ba2) !important;
+}
+
+/* Dark Mode Text */
+:global(.dark-mode) .doctor-dashboard .text-muted {
+  color: #adb5bd !important;
+}
+
+:global(.dark-mode) .doctor-dashboard h5,
+:global(.dark-mode) .doctor-dashboard h6,
+:global(.dark-mode) .doctor-dashboard p {
+  color: #ecf0f1 !important;
+}
+
 </style>

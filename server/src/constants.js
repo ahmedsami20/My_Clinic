@@ -26,4 +26,9 @@ export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const EG_MOBILE_REGEX = /^01[0-9]{9}$/ // same rule as the registration form
 export const CONTACT_PHONE_REGEX = /^\+?[0-9\s]{8,15}$/ // doctor's public phone (same rule as the admin form)
 
+// ---- medical records ----
+export const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'unknown']
+export const RECORD_STATUS = { OPEN: 'open', FOLLOW_UP: 'follow_up', CLOSED: 'closed' }
+export const FILE_CATEGORIES = ['prescription', 'lab', 'radiology', 'other'] // روشتة / تحاليل / أشعة / أخرى
+
 export const DEFAULT_SLOTS = ['09:00', '10:30', '12:00', '02:00', '03:30']

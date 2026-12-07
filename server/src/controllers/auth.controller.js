@@ -5,6 +5,8 @@ import { hashPassword, verifyPassword, verifyAgainstDummy } from '../utils/passw
 import { signToken } from '../utils/token.js'
 import { buildAuthUser } from '../utils/serializeUser.js'
 import { DOCTOR_STATUS } from '../constants.js'
+import { requestReset, consumeReset } from '../services/passwordReset.js'
+import { background } from '../services/mailer.js'
 
 /** POST /api/auth/register  (req.body already validated and cleaned) */
 export const register = asyncHandler(async (req, res) => {
@@ -61,4 +63,20 @@ export const login = asyncHandler(async (req, res) => {
 /** GET /api/auth/me  (the current user, e.g. to refresh the session on page load) */
 export const me = asyncHandler(async (req, res) => {
   res.json(await buildAuthUser(req.user))
+})
+
+/**
+ * POST /api/auth/forgot-password  { email, locale? }
+ * The answer is ALWAYS the same and comes at once, whether or not the e-mail belongs to an account, so nobody can use
+ * this page to find out who is registered. The real work (and the e-mail) happens in the background.
+ */
+export const forgotPassword = asyncHandler(async (req, res) => {
+  background(requestReset(req.body.email, { locale: req.body.locale }))
+  res.json({ ok: true })
+})
+
+/** POST /api/auth/reset-password  { token, password }: sets the new password. The person then logs in again. */
+export const resetPassword = asyncHandler(async (req, res) => {
+  await consumeReset(req.body.token, req.body.password)
+  res.json({ ok: true })
 })

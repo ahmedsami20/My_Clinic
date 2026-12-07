@@ -23,6 +23,11 @@ export const authenticate = asyncHandler(async (req, res, next) => {
   const user = await User.findById(payload.sub)
   if (!user) throw new AppError(401, 'UNAUTHORIZED', 'Account no longer exists')
 
+  // the password was changed (reset) after this token was issued: the session is over
+  if (user.passwordChangedAt && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Session ended, please log in again')
+  }
+
   req.user = user
   next()
 })

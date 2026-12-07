@@ -32,6 +32,11 @@
                   <i class="fas fa-calendar-check" :class="currentLanguage === 'ar' ? 'ms-1' : 'me-1'"></i>{{ $t('nav.myAppointments') }}
                 </router-link>
               </li>
+              <li class="nav-item" v-if="auth.isPatient.value || auth.isDoctor.value">
+                <router-link to="/records" class="nav-link" :class="{ active: ['Records', 'MedicalRecord', 'NewRecord'].includes(currentRoute) }">
+                  <i class="fas fa-notes-medical" :class="currentLanguage === 'ar' ? 'ms-1' : 'me-1'"></i>{{ $t('records.nav') }}
+                </router-link>
+              </li>
               <li class="nav-item" v-if="auth.isAdmin.value">
                 <router-link to="/admin" class="nav-link" :class="{ active: currentRoute === 'AdminDashboard' }">
                   <i class="fas fa-user-shield" :class="currentLanguage === 'ar' ? 'ms-1' : 'me-1'"></i>{{ $t('auth.adminPanel') }}

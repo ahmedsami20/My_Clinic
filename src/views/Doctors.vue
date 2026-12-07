@@ -75,8 +75,7 @@
                 {{ getLocalizedExperience(doctor) }}
               </p>
               <p class="mb-2">
-                <i class="fas fa-star text-warning me-2"></i>
-                {{ doctor.rating }} / 5
+                <RatingStars :rating="doctor.rating" :count="doctor.ratingCount" />
               </p>
               <p class="mb-3">
                 <i class="fas fa-money-bill-wave text-info me-2"></i>
@@ -159,10 +158,13 @@
 import { specialties } from '@/data/doctors.js'
 import { getDoctors } from '@/services/doctorsService'
 import { useAuth } from '@/stores/auth'
+import { doctorMatches } from '@/utils/search'
+import RatingStars from '@/components/RatingStars.vue'
 import { useLanguage } from '@/composables/useLanguage'
 
 export default {
   name: 'Doctors',
+  components: { RatingStars },
   setup() {
     const { locale } = useLanguage()
     const auth = useAuth()
@@ -185,14 +187,8 @@ export default {
 
       // Filter by search query
       if (this.searchQuery) {
-        const query = this.searchQuery.toLowerCase()
-        filtered = filtered.filter(doctor => {
-          const nameMatch = this.getLocalizedName(doctor).toLowerCase().includes(query)
-          const specialtyMatch = doctor.specialty.toLowerCase().includes(query)
-          
-          // Search is by doctor name / specialty only (no city search)
-          return nameMatch || specialtyMatch
-        })
+        // by doctor name (Arabic / English) or specialty, forgiving about Arabic spelling (see utils/search.js)
+        filtered = filtered.filter(doctor => doctorMatches(doctor, this.searchQuery))
       }
 
       // Filter by specialty
@@ -286,7 +282,7 @@ export default {
     },
 
     filterDoctors() {
-      this.updateUrlQuery()
+      this.currentPage = 1
     },
     
     filterBySpecialty(specialty) {

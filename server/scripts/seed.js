@@ -54,7 +54,8 @@ async function seedDemoDoctors() {
   for (const d of doctors) {
     const exists = await Doctor.exists({ name: d.name, specialty: d.specialty })
     if (exists) continue
-    await Doctor.create({ ...d, status: DOCTOR_STATUS.ACTIVE })
+    // the sample file contains made-up ratings: ignore them, real ratings come from patients
+    await Doctor.create({ ...d, rating: 0, ratingCount: 0, status: DOCTOR_STATUS.ACTIVE })
     created++
   }
   console.log(`Demo doctors: ${created} created, ${doctors.length - created} already existed.`)

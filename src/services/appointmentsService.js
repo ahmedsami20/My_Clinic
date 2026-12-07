@@ -8,6 +8,9 @@
  *   deleteAppointment(id)           DELETE /appointments/:id
  * Public:
  *   getBookedSlots(doctorId, date)  GET    /doctors/:id/booked-slots?date=
+ * Rating (after a completed visit):
+ *   rateAppointment(id, { rating, comment })  PUT    /appointments/:id/rating
+ *   deleteRating(id)                          DELETE /appointments/:id/rating
  * Doctor (dashboard):
  *   getDoctorAppointments()              GET   /appointments/doctor
  *   updateAppointmentStatus(id, status)  PATCH /appointments/:id/status   ('مكتمل' | 'لم يحضر')
@@ -58,6 +61,12 @@ export async function updateAppointment(id, updates) {
   const body = { patientName, phone, email, date, time, notes }
   return normalize(await apiRequest(`/appointments/${encodeURIComponent(id)}`, { method: 'PUT', body }))
 }
+
+/** The patient rates the doctor after a completed visit (PUT creates or updates; one rating per appointment). */
+export const rateAppointment = (id, { rating, comment }) =>
+  apiRequest(`/appointments/${encodeURIComponent(id)}/rating`, { method: 'PUT', body: { rating, comment } })
+
+export const deleteRating = (id) => apiRequest(`/appointments/${encodeURIComponent(id)}/rating`, { method: 'DELETE' })
 
 export const deleteAppointment = (id) => apiRequest(`/appointments/${encodeURIComponent(id)}`, { method: 'DELETE' })
 

@@ -79,7 +79,15 @@
             </thead>
             <tbody>
               <tr v-for="d in filtered" :key="d.id">
-                <td><img :src="d.image" class="thumb" :alt="localName(d)"></td>
+                <td>
+                  <!--<img :src="d.image" class="thumb" :alt="localName(d)">-->
+                  <img
+    :src="d.image || defaultDoctorImage"
+    class="thumb"
+    :alt="localName(d)"
+    @error="handleImageError($event)"
+  >
+                </td>
                 <td>
                   <div class="fw-semibold">{{ localName(d) }}</div>
                   <small v-if="d.licenseNumber" class="text-muted d-block">{{ $t('admin.form.license') }}: {{ d.licenseNumber }}</small>
@@ -112,8 +120,8 @@
 
     <!-- Add / Edit modal -->
     <template v-if="showForm">
-      <div class="modal fade show" style="display: block;" tabindex="-1">
-        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal fade show doctor-form-modal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable doctor-form-dialog">
           <div class="modal-content">
             <div class="modal-header">
               <h5 class="modal-title">{{ editingId ? $t('admin.editDoctor') : $t('admin.addDoctor') }}</h5>
@@ -196,9 +204,23 @@
                   <div class="invalid-feedback">{{ errors.slots }}</div>
                 </div>
 
-                <div class="mb-1">
-                  <label class="form-label">{{ $t('admin.form.image') }}</label>
-                  <input type="url" class="form-control" v-model.trim="form.image" placeholder="https://..." dir="ltr">
+                <div class="mb-3">
+                  <label class="form-label">صورة الطبيب (اختياري)</label>
+                  <input
+                  type="file"
+                  class="form-control"
+                  accept="image/*"
+                  @change="handleImageUpload"
+                  >
+                  
+                  <div v-if="form.image" class="mt-3">
+                    <img 
+                    :src="form.image || defaultDoctorImage"
+                    alt="Doctor preview"
+                    class="doctor-image-preview"
+                    @error="handleImageError($event)"
+                    >
+                  </div>
                 </div>
               </div>
               <div class="modal-footer">
@@ -248,6 +270,7 @@
 import { useAuth } from '@/stores/auth'
 import { specialties } from '@/data/doctors.js'
 import { getDoctors, createDoctor, updateDoctor, deleteDoctor, DEFAULT_SLOTS } from '@/services/doctorsService'
+import defaultDoctorImage from '@/assets/images/icon doctor.jpg'
 
 const SLOT_RE = /^([01]?\d|2[0-3]):[0-5]\d$/
 
@@ -316,9 +339,31 @@ export default {
     localName(d) {
       return this.$i18n.locale === 'ar' ? d.name : d.nameEn
     },
+
     localLocation(d) {
       return this.$i18n.locale === 'ar' ? d.location : d.locationEn
     },
+    handleImageUpload(event) {
+      const file = event.target.files?.[0]
+      if (!file) return
+      
+      if (!file.type.startsWith('image/')) {
+        this.pageError = 'من فضلك اختر ملف صورة'
+        return
+      }
+      
+      if (file.size > 2 * 1024 * 1024) {
+        this.pageError = 'حجم الصورة يجب ألا يتجاوز 2 ميجابايت'
+        return}
+        
+      const reader = new FileReader()
+      reader.onload = () => {
+        this.form.image = reader.result
+      }
+      
+      reader.readAsDataURL(file)
+    },
+
     errorText(error) {
       const key = `admin.errors.${error.code}`
       const common = `auth.errors.${error.code}`
@@ -357,7 +402,7 @@ export default {
         phone: d.phone || '',
         email: d.email || '',
         slotsText: d.availableSlots.join(', '),
-        image: d.image?.startsWith('http') ? d.image : '', // bundled seed pictures are not editable URLs
+        image: d.image || '', // bundled seed pictures are not editable URLs
         status: d.status
       }
       this.errors = {}
@@ -466,6 +511,11 @@ export default {
     logout() {
       this.auth.logout()
       this.$router.push('/')
+    },
+
+    handleImageError(event) {
+      event.target.onerror = null
+      event.target.src = defaultDoctorImage
     }
   }
 }
@@ -497,5 +547,52 @@ export default {
 .dark-mode .modal-content {
   background: #2c3e50;
   color: #ecf0f1;
+}
+
+/* Add/Edit Doctor Modal */
+.doctor-form-modal {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 1055;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+.doctor-form-dialog {
+  margin: 0 auto;
+}
+
+.doctor-form-dialog .modal-content {
+  max-height: calc(100vh - 1rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.doctor-form-dialog form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.doctor-form-dialog .modal-body {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.doctor-form-dialog .modal-header,
+.doctor-form-dialog .modal-footer {
+  flex-shrink: 0;
+}
+
+.image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9ecef;
+  color: #6c757d;
+  font-size: 20px;
 }
 </style>

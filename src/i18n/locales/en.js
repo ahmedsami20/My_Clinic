@@ -40,6 +40,7 @@ export default {
   // Home Page
   home: {
     welcome: 'Welcome to My Clinic',
+    searchButton: 'Search',
     subtitle: 'Book your appointment with the best doctors in Egypt easily',
     searchPlaceholder: 'Search for doctor or specialty...',
     features: {
@@ -62,7 +63,23 @@ export default {
       appointments: 'Appointments Booked',
       patients: 'Satisfied Patient',
       specialties: 'Medical Specialty'
-    }
+    },
+    searchAllOf: 'All {specialty} doctors',
+    searchNoResults: 'No matching results, try a doctor name or a specialty',
+    searchViewAll: 'View all results ({count})',
+  },
+
+  rating: {
+    none: 'No ratings yet',
+    rate: 'Rate the doctor',
+    editMine: 'Edit your rating',
+    yourRating: 'Your rating',
+    modalTitle: 'Rate your visit with {doctor}',
+    pick: 'Choose the number of stars',
+    commentPlaceholder: 'Write your opinion about the visit (optional)',
+    saved: 'Thank you, your rating was saved',
+    remove: 'Delete rating',
+    removed: 'Your rating was deleted'
   },
 
   // Doctors Page
@@ -137,7 +154,8 @@ export default {
     NOT_DELETABLE: 'This appointment cannot be deleted',
     NOT_FOUND: 'Appointment not found',
     FORBIDDEN: 'You are not allowed to do this',
-    UNAUTHORIZED: 'Your session expired, please log in again'
+    UNAUTHORIZED: 'Your session expired, please log in again',
+    NOT_RATEABLE: 'This appointment cannot be rated before the visit is completed'
   },
 
     filters: {
@@ -360,6 +378,28 @@ export default {
 
     adminLogin: 'Admin Login',
 
+    adminLoginTitle: 'Administrator Login',
+    adminLoginSubtitle: 'Sign in to access the admin dashboard',
+    backToLogin: 'Back to Login',
+    adminPanel: 'Admin Dashboard',
+
+    forgotLink: 'Forgot your password?',
+    forgotTitle: 'Forgot your password',
+    forgotSubtitle: 'Enter your e-mail and we will send you a link to choose a new password',
+    forgotSend: 'Send the reset link',
+    forgotAgain: 'Send the link again',
+    forgotSending: 'Sending...',
+    forgotWait: 'You can send it again in {seconds} seconds',
+    forgotSent: 'Reset link will reach you within minutes. It is valid for 30 minutes.',
+    forgotSpam: "Can't find it? Check your spam folder.",
+    resetTitle: 'New password',
+    resetSubtitle: 'Choose a new password (at least 8 characters).',
+    newPassword: 'New password',
+    resetSave: 'Save password',
+    resetSaving: 'Saving...',
+    resetAskAgain: 'Ask for a new link',
+    passwordChanged: 'Your password was changed. Log in with the new password.',
+
     errors: {
       INVALID_CREDENTIALS: 'Incorrect email or password',
       EMAIL_EXISTS: 'This email is already registered',
@@ -374,6 +414,7 @@ export default {
       FORBIDDEN: 'You are not allowed to do this',
       UNAUTHORIZED: 'You need to log in',
       INTERNAL_ERROR: 'A server error occurred, please try later',
+      INVALID_RESET_TOKEN: 'This link is invalid, has expired or was already used. Ask for a new one.'
     }
   },
 
@@ -454,6 +495,99 @@ export default {
       noDoctors: 'The "{specialty}" specialty may suit you, but there are no available doctors in it right now.',
       askSpecialty: 'Happy to help! Which specialty or symptoms are you looking for? e.g. dental, eyes, heart, skin, bones, children.',
       demo: 'The smart assistant is not enabled yet (demo mode). I can help you pick a specialty and a doctor, e.g. type: "I need a dentist".'
+    }
+  },
+
+  // A NEW top-level object in en.js (next to home, rating ...)
+  records: {
+    nav: 'Medical records',
+    title: 'Medical record',
+    titlePatient: 'My medical records',
+    titleDoctor: "My patients' records",
+    subtitleDoctor: 'The case files you wrote for your patients',
+    privateNotice: 'This record is private: only you and your treating doctor can see it.',
+    privateNoticeDoctor: 'This record is private: only the patient and you, as treating doctor, can see it.',
+    filter: 'Search the records...',
+    emptyPatient: 'No medical records yet. Your doctor writes a record for your case after the visit is completed.',
+    emptyDoctor: 'No records yet. Open a completed visit from the dashboard and write its record.',
+    lastVisit: 'Last visit',
+    backToList: 'Back to the records',
+    backToDashboard: 'Back to the dashboard',
+    open: 'Medical record',
+    write: 'Write record',
+    newTitle: 'New medical record',
+    modeNew: 'A new case file',
+    modeFollow: "A follow-up inside one of this patient's existing files",
+    create: 'Create record',
+    addFollowUp: 'Add follow-up',
+    diagnosis: 'Diagnosis summary',
+    diagnosisHint: "Write a short summary of the patient's condition.",
+    bloodType: 'Blood type',
+    bloodUnknown: 'Unknown',
+    chronic: 'Chronic diseases',
+    chronicPlaceholder: 'Type a disease and press Enter',
+    visitNote: 'Visit notes',
+    patient: 'Patient',
+    doctor: 'Doctor',
+    createdAt: 'Created',
+    updatedAt: 'Last edited',
+    writtenAt: 'Written',
+    summary: 'Case summary',
+    none: 'None',
+    visits: 'Visits and follow-ups',
+    firstVisit: 'First visit',
+    followUp: 'Follow-up',
+    firstVisitHint: 'The first visit cannot be deleted; delete the whole record instead',
+    noNote: 'No notes',
+    linkAppointment: 'Link to a completed appointment',
+    noAppointment: 'No appointment (phone call or remote follow-up)',
+    visitDate: 'Visit date',
+    uploadFile: 'Upload a file',
+    category: 'Type',
+    description: 'Description (optional)',
+    attachTo: 'Attached to visit',
+    general: 'General (not tied to a visit)',
+    generalFiles: 'General attachments',
+    deleteRecord: 'Delete record',
+    saved: 'Saved',
+    deleted: 'Deleted',
+    confirmTitle: 'Confirm deletion',
+    confirm: {
+      record: 'The record, with all its visits and files, will be permanently deleted. Are you sure?',
+      entry: 'This visit and the files attached to it will be permanently deleted. Are you sure?',
+      file: 'This file will be permanently deleted. Are you sure?'
+    },
+    statuses: { open: 'Open', follow_up: 'Under follow-up', closed: 'Closed' },
+    categories: { prescription: 'Prescription', lab: 'Lab results', radiology: 'X-ray / imaging', other: 'Other' },
+    file: {
+      view: 'View',
+      download: 'Download',
+      downloadFailed: 'The file could not be downloaded',
+      choose: 'Choose the file',
+      allowed: 'JPG, PNG, WebP images or PDF, up to {mb} MB',
+      upload: 'Upload',
+      uploaded: 'File uploaded',
+      errors: {
+        noFile: 'Choose a file first',
+        empty: 'The file is empty',
+        tooLarge: 'The file is larger than {mb} MB',
+        badType: 'Unsupported type. Allowed: JPG, PNG, WebP images and PDF files'
+      }
+    },
+    errors: {
+      NOT_FOUND: 'The record or item was not found',
+      NOT_COMPLETED: 'The visit must be marked completed first',
+      RECORD_EXISTS: 'This visit already has a medical record',
+      CANNOT_DELETE_FIRST_VISIT: 'The first visit cannot be deleted; delete the whole record instead',
+      FILE_TOO_LARGE: 'The file is larger than the allowed size',
+      UNSUPPORTED_FILE_TYPE: 'Unsupported file type. Allowed: JPG, PNG, WebP images and PDF files',
+      FILE_REQUIRED: 'Choose a file first',
+      TOO_MANY_FILES: 'The record has reached the maximum number of files',
+      BAD_UPLOAD: 'The uploaded file could not be read, please try again',
+      FILE_MISSING: 'The file is no longer on the server',
+      CONFLICT: 'The record was changed by someone else, reload the page and try again',
+      VALIDATION_ERROR: 'Some data is not valid, please check the fields',
+      FORBIDDEN: 'You are not allowed to do this'
     }
   }
 }

@@ -9,8 +9,7 @@
  * `location` is the clinic / hospital (there is no city search).
  */
 import { apiRequest } from './api'
-import img1 from '@/assets/images/1.jpg'
-import img2 from '@/assets/images/2.jpg'
+import defaultDoctorImage from '@/assets/images/icons.webp'
 
 export const DEFAULT_SLOTS = ['09:00', '10:30', '12:00', '02:00', '03:30']
 
@@ -31,10 +30,11 @@ function normalize(d) {
     locationEn: d.locationEn || d.location,
     experience: yearsText(years, 'ar'),
     experienceEn: yearsText(years, 'en'),
-    rating: d.rating ?? 0,
+    rating: d.rating ?? 0, // computed by the server from the patients' ratings
+    ratingCount: d.ratingCount ?? 0,
     availableSlots: d.availableSlots?.length ? d.availableSlots : DEFAULT_SLOTS,
     // doctors without an uploaded picture use the bundled ones
-    image: d.image || (parseInt(String(d.id).slice(-2), 16) % 2 === 0 ? img2 : img1),
+    image: d.image || defaultDoctorImage,
     status: d.status || 'active'
   }
 }
@@ -54,9 +54,15 @@ function clean(data) {
   if (data.price !== undefined) out.price = Number(data.price)
   if (data.availableSlots !== undefined) out.availableSlots = data.availableSlots
   if (data.status !== undefined) out.status = data.status
+  
   if ('image' in data) {
-    const url = String(data.image || '').trim()
-    out.image = /^https?:\/\//i.test(url) ? url : ''
+    const image = String(data.image || '').trim()
+    
+    out.image =
+    /^https?:\/\/\S+$/i.test(image) ||
+    /^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/]+=*$/i.test(image)
+    ? image
+    : ''
   }
   return out
 }
@@ -68,6 +74,10 @@ export async function getDoctors({ all = false } = {}) {
 
 export async function getDoctor(id) {
   return normalize(await apiRequest(`/doctors/${encodeURIComponent(id)}`))
+}
+
+export async function getMyDoctorProfile() {
+  return normalize(await apiRequest('/doctors/me'))
 }
 
 export async function createDoctor(data) {

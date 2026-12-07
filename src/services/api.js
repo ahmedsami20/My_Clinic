@@ -32,25 +32,30 @@ const makeError = (code, message, status = 0, details) =>
  * @param {object} [options.body]
  * @param {boolean} [options.auth=true]  false for login / register: no token is sent and a 401 is just "wrong password"
  * @param {number} [options.timeoutMs=15000]
+ * @param {'json'|'blob'} [options.responseType='json']  'blob' for downloading files
+ * `body` may be a plain object (sent as JSON) or a FormData (file upload).
  */
-export async function apiRequest(path, { method = 'GET', body, auth = true, timeoutMs = 15000 } = {}) {
+export async function apiRequest(path, { method = 'GET', body, auth = true, timeoutMs = 15000, responseType = 'json' } = {}) {
   const token = auth ? tokenProvider() : null
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData // the browser sets the multipart header itself
 
   let res
   try {
     res = await fetch(`${API_URL}${path}`, {
       method,
       headers: {
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {})
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
       signal: AbortSignal.timeout(timeoutMs)
     })
   } catch (error) {
     // the server is down, the network is off, or the request took too long
     throw makeError(error?.name === 'TimeoutError' ? 'TIMEOUT' : 'NETWORK_ERROR', 'Cannot reach the server')
   }
+
+  if (res.ok && responseType === 'blob') return res.blob()
 
   const data = await res.json().catch(() => null) // an error page from a proxy is not JSON
 

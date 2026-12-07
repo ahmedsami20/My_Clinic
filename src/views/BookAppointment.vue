@@ -23,8 +23,7 @@
                   {{ getLocalizedExperience(doctor) }}
                 </p>
                 <p class="mb-2">
-                  <i class="fas fa-star text-warning me-2"></i>
-                  {{ doctor.rating }} / 5
+                  <RatingStars :rating="doctor.rating" :count="doctor.ratingCount" />
                 </p>
                 <p class="mb-0">
                   <i class="fas fa-money-bill-wave text-info me-2"></i>
@@ -220,10 +219,12 @@
 import { getDoctor } from '@/services/doctorsService'
 import { createAppointment, getBookedSlots } from '@/services/appointmentsService'
 import { useAuth } from '@/stores/auth'
+import RatingStars from '@/components/RatingStars.vue'
 import { useLanguage } from '@/composables/useLanguage'
 
 export default {
   name: 'BookAppointment',
+  components: { RatingStars },
   props: {
     doctorId: {
       type: String,
@@ -255,7 +256,9 @@ export default {
       isSubmitting: false,
       showSuccessModal: false,
       bookingId: null,
-      minDate: new Date().toISOString().split('T')[0]
+      //minDate: new Date().toISOString().split('T')[0]
+      minDate: new Intl.DateTimeFormat('en-CA', {timeZone: 'Africa/Cairo',year: 'numeric',month: '2-digit',day: '2-digit'
+      }).format(new Date())
     }
   },
   mounted() {

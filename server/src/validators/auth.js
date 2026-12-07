@@ -15,6 +15,8 @@ const password = z
   .min(8, 'At least 8 characters')
   .refine((p) => Buffer.byteLength(p, 'utf8') <= 72, 'Password is too long (max 72 bytes)')
 
+export const passwordRule = password // reused by the password reset
+
 const patientFields = { name, email, phone, password }
 
 export const registerSchema = z.discriminatedUnion('role', [
@@ -41,4 +43,16 @@ export const updateMeSchema = z.object({
   email: email.optional(),
   specialty: specialty.optional(), // doctors only (ignored for other roles)
   address: z.string().trim().max(150).optional() // doctors only: clinic / hospital
+})
+
+// Asking for a reset link: only the e-mail (and the language of the e-mail). The answer never depends on the account.
+export const forgotPasswordSchema = z.object({
+  email,
+  locale: z.enum(['ar', 'en']).optional()
+})
+
+// Using the link: the secret from the link and the new password (same rules as when registering).
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(1, 'Required').max(200),
+  password
 })

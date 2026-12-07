@@ -120,6 +120,20 @@
                       
                       <!-- Actions -->
                       <div class="mt-3">
+                        <span v-if="appointment.myRating" class="me-2 text-nowrap" :title="$t('rating.yourRating')">
+                          <RatingStars :rating="appointment.myRating.rating" :count="1" :show-value="false" :show-count="false" />
+                        </span>
+                        <router-link v-if="appointment.recordId" :to="`/records/${appointment.recordId}`" class="btn btn-outline-success btn-sm me-2">
+                          <i class="fas fa-notes-medical me-1"></i>{{ $t('records.open') }}
+                        </router-link>
+                        <button
+                          v-if="appointment.status === 'مكتمل'"
+                          @click="openRate(appointment)"
+                          class="btn btn-outline-warning btn-sm me-2"
+                        >
+                          <i class="fas fa-star me-1"></i>{{ appointment.myRating ? $t('rating.editMine') : $t('rating.rate') }}
+                        </button>
+
                         <button 
                           v-if="canModify(appointment)"
                           @click="openEdit(appointment)"
@@ -187,7 +201,7 @@
     <!-- Edit Appointment Modal -->
     <template v-if="editing">
       <div class="modal fade show" style="display: block;" tabindex="-1">
-        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable edit-appointment-dialog">
           <div class="modal-content">
             <div class="modal-header">
               <h5 class="modal-title">{{ $t('myAppointments.editTitle') }} — {{ editing.doctorName }}</h5>
@@ -253,9 +267,58 @@
       <div class="modal-backdrop fade show"></div>
     </template>
 
+    <!-- Rate the doctor -->
+    <template v-if="rating.appointment">
+      <div class="modal fade show" style="display: block;" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">{{ $t('rating.modalTitle', { doctor: rating.appointment.doctorName }) }}</h5>
+              <button type="button" class="btn-close" @click="closeRate"></button>
+            </div>
+            <div class="modal-body text-center">
+              <div class="mb-3" role="radiogroup" :aria-label="$t('rating.pick')">
+                <button
+                  v-for="n in 5"
+                  :key="n"
+                  type="button"
+                  class="btn btn-link p-1 star-btn"
+                  :aria-label="n + ' / 5'"
+                  @mouseenter="rating.hover = n"
+                  @mouseleave="rating.hover = 0"
+                  @click="rating.value = n"
+                >
+                  <i :class="(rating.hover || rating.value) >= n ? 'fas fa-star' : 'far fa-star'" class="text-warning" style="font-size: 2rem;"></i>
+                </button>
+              </div>
+              <textarea
+                class="form-control"
+                rows="3"
+                maxlength="300"
+                v-model="rating.comment"
+                :placeholder="$t('rating.commentPlaceholder')"
+              ></textarea>
+              <div class="small text-muted text-end mt-1">{{ rating.comment.length }} / 300</div>
+              <div v-if="rating.error" class="alert alert-danger mt-3 mb-0">{{ rating.error }}</div>
+            </div>
+            <div class="modal-footer">
+              <button v-if="rating.appointment.myRating" type="button" class="btn btn-outline-danger me-auto" :disabled="busy" @click="removeRating">
+                <i class="fas fa-trash me-1"></i>{{ $t('rating.remove') }}
+              </button>
+              <button type="button" class="btn btn-secondary" @click="closeRate">{{ $t('common.cancel') }}</button>
+              <button type="button" class="btn btn-primary" :disabled="busy" @click="saveRating">
+                <i v-if="busy" class="fas fa-spinner fa-spin me-2"></i>{{ $t('common.save') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-backdrop fade show"></div>
+    </template>
+
     <!-- Appointment Details Modal -->
     <div v-if="showDetailsModal" class="modal fade show" style="display: block;" tabindex="-1">
-      <div class="modal-dialog modal-lg">
+      <div class="modal-dialog modal-lg ">
         <div class="modal-content">
           <div class="modal-header">
             <h5 class="modal-title">{{ $t('myAppointments.appointmentDetails') }}</h5>
@@ -275,7 +338,7 @@
                 <h4>{{ selectedAppointment.doctorName }}</h4>
                 <p><span class="specialty-badge">{{ getSpecialtyTranslation(selectedAppointment.doctorSpecialty) }}</span></p>
                 
-                <table class="table table-borderless">
+                <table class="table table-borderless appointment-details-table">
                   <tr>
                     <td><strong>{{ $t('myAppointments.bookingId') }}:</strong></td>
                     <td>{{ selectedAppointment.bookingId }}</td>
@@ -343,17 +406,21 @@
 <script>
 import { useLanguage } from '@/composables/useLanguage'
 import { getDoctor } from '@/services/doctorsService'
+import RatingStars from '@/components/RatingStars.vue'
 import {
   getMyAppointments,
   getBookedSlots,
   updateAppointment,
   deleteAppointment,
+  rateAppointment,
+  deleteRating,
   canModify,
   canDelete
 } from '@/services/appointmentsService'
 
 export default {
   name: 'MyAppointments',
+  components: { RatingStars },
   setup() {
     const { formatDate, formatDateTime, getSpecialtyTranslation, getStatusTranslation } = useLanguage()
     return {
@@ -379,6 +446,9 @@ export default {
       form: { patientName: '', phone: '', email: '', date: '', time: '', notes: '' },
       errors: {},
       minDate: new Date().toISOString().split('T')[0],
+
+      // rate the doctor
+      rating: { appointment: null, value: 0, hover: 0, comment: '', error: '' },
 
       // delete
       appointmentToDelete: null,
@@ -531,6 +601,50 @@ export default {
       }
     },
 
+    // ---------- rate the doctor ----------
+    openRate(appointment) {
+      this.rating = {
+        appointment,
+        value: appointment.myRating?.rating || 0,
+        hover: 0,
+        comment: appointment.myRating?.comment || '',
+        error: ''
+      }
+    },
+    closeRate() {
+      this.rating = { appointment: null, value: 0, hover: 0, comment: '', error: '' }
+    },
+    async saveRating() {
+      if (this.rating.value < 1) {
+        this.rating.error = this.$t('rating.pick')
+        return
+      }
+      this.busy = true
+      try {
+        await rateAppointment(this.rating.appointment.id, { rating: this.rating.value, comment: this.rating.comment })
+        this.notice = this.$t('rating.saved')
+        this.closeRate()
+        await this.loadAppointments()
+      } catch (error) {
+        this.rating.error = this.errorText(error)
+      } finally {
+        this.busy = false
+      }
+    },
+    async removeRating() {
+      this.busy = true
+      try {
+        await deleteRating(this.rating.appointment.id)
+        this.notice = this.$t('rating.removed')
+        this.closeRate()
+        await this.loadAppointments()
+      } catch (error) {
+        this.rating.error = this.errorText(error)
+      } finally {
+        this.busy = false
+      }
+    },
+
     // ---------- delete ----------
     askDelete(appointment) {
       this.appointmentToDelete = appointment
@@ -569,3 +683,104 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+/* Appointment Details Modal */
+.appointment-details-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-bottom: 0;
+}
+
+.appointment-details-table td {
+  padding: 6px 8px;
+  vertical-align: middle;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.appointment-details-table td:first-child {
+  width: 38%;
+}
+
+.appointment-details-table td:last-child {
+  width: 62%;
+}
+
+.modal-body h4 {
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+
+.modal-body p {
+  line-height: 1.4;
+}
+
+.modal-body .bg-light {
+  line-height: 1.5;
+}
+
+@media (max-width: 576px) {
+  .appointment-details-table td {
+    padding: 5px 4px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+}
+/* Edit Appointment Modal */
+.edit-appointment-dialog {
+  height: calc(100vh - 2rem);
+  max-height: calc(100vh - 2rem);
+}
+
+.edit-appointment-dialog .modal-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.edit-appointment-dialog .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+  .edit-appointment-dialog {
+    height: calc(100vh - 1rem);
+    max-height: calc(100vh - 1rem);
+    margin: 0.5rem auto;
+  }
+}
+
+/* Make the form fill the available modal space */
+.edit-appointment-dialog .modal-content > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Keep the header and footer visible */
+.edit-appointment-dialog .modal-header,
+.edit-appointment-dialog .modal-footer {
+  flex-shrink: 0;
+}
+
+/* Scroll only the form fields */
+.edit-appointment-dialog .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+</style>

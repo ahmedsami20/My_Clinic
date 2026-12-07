@@ -21,7 +21,13 @@ const fields = {
   phone: z.string().trim().refine((v) => v === '' || CONTACT_PHONE_REGEX.test(v), 'Invalid phone'),
   email: z.string().trim().toLowerCase().refine((v) => v === '' || EMAIL_REGEX.test(v), 'Invalid email'),
   licenseNumber: z.string().trim().max(50),
-  image: z.string().trim().max(500).refine((v) => v === '' || /^https?:\/\//i.test(v), 'Image must be an http(s) URL'),
+  image: z.string().trim().max(5 * 1024 * 1024).refine(
+    (v) =>
+      v === '' ||
+    /^https?:\/\//i.test(v) ||
+    /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(v),
+    'Image must be a valid URL or Base64 image'
+  ),
   status: z.enum(['active', 'pending'])
 }
 

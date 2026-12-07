@@ -1,5 +1,14 @@
+
 import { Router } from 'express'
-import { listDoctors, getDoctor, createDoctor, updateDoctor, deleteDoctor } from '../controllers/doctors.controller.js'
+import {
+  listDoctors,
+  getDoctor,
+  getMyDoctorProfile,
+  createDoctor,
+  updateDoctor,
+  deleteDoctor
+} from '../controllers/doctors.controller.js'
+
 import { authenticate, requireRole } from '../middleware/auth.js'
 import { validate } from '../middleware/validate.js'
 import { validObjectId } from '../middleware/objectId.js'
@@ -10,7 +19,6 @@ import { createDoctorSchema, updateDoctorSchema, listQuerySchema } from '../vali
 const router = Router()
 const adminOnly = [authenticate, requireRole('admin')]
 
-// Runs a list of middleware one after the other
 const chain = (list) => (req, res, next) => {
   let i = 0
   const step = (err) => {
@@ -21,13 +29,17 @@ const chain = (list) => (req, res, next) => {
   step()
 }
 
-// ?all=true (every doctor, including pending ones) is for the admin only: others get 401 / 403, never the public list
-const adminIfAll = (req, res, next) => (req.query.all === 'true' ? chain(adminOnly)(req, res, next) : next())
+const adminIfAll = (req, res, next) =>
+  req.query.all === 'true' ? chain(adminOnly)(req, res, next) : next()
+
+// Doctor's own profile — must be before /:id
+router.get('/me', authenticate, requireRole('doctor'), getMyDoctorProfile)
 
 router.get('/', adminIfAll, validate(listQuerySchema, 'query'), listDoctors)
-router.get('/:id', validObjectId(), getDoctor)
-// Times already taken on a date, so the booking page can grey them out (public: it shows no personal data)
+
+// Public doctor routes
 router.get('/:id/booked-slots', validObjectId(), validate(slotsQuerySchema, 'query'), getBookedSlots)
+router.get('/:id', validObjectId(), getDoctor)
 
 router.post('/', ...adminOnly, validate(createDoctorSchema), createDoctor)
 router.put('/:id', validObjectId(), ...adminOnly, validate(updateDoctorSchema), updateDoctor)
